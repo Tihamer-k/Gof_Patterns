@@ -1,4 +1,4 @@
-package tkode.patterns.behavioral.Visitor;
+package tkode.patterns.behavioral.visitor;
 
 public interface Visitor {
     void visit(ConcreteElementA element);

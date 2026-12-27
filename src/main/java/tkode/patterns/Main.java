@@ -1,22 +1,17 @@
 package tkode.patterns;
 
 
-import tkode.patterns.behavioral.Visitor.*;
 import tkode.patterns.behavioral.chain_of_responsibility.ChainOfResponsibility;
 import tkode.patterns.behavioral.command.Command;
 import tkode.patterns.behavioral.interpreter.Interpreter;
 import tkode.patterns.behavioral.iterator.Iterator;
 import tkode.patterns.behavioral.mediator.Mediator;
-import tkode.patterns.behavioral.memento.Caretaker;
 import tkode.patterns.behavioral.memento.MementoMain;
-import tkode.patterns.behavioral.memento.Originator;
-import tkode.patterns.behavioral.observer.*;
-import tkode.patterns.behavioral.state.ContextState;
+import tkode.patterns.behavioral.observer.ObserverMain;
 import tkode.patterns.behavioral.state.StateMain;
-import tkode.patterns.behavioral.template_method.AbstractClass;
-import tkode.patterns.behavioral.template_method.ConcreteClassA;
-import tkode.patterns.behavioral.template_method.ConcreteClassB;
-import tkode.patterns.behavioral.template_method.TempleteMethod;
+import tkode.patterns.behavioral.strategy.StrategyMain;
+import tkode.patterns.behavioral.template_method.TemplateMethod;
+import tkode.patterns.behavioral.visitor.VisitorMain;
 import tkode.patterns.creational.abstract_factory.AbstractFactory;
 import tkode.patterns.creational.builder.Builder;
 import tkode.patterns.creational.factory_method.FactoryMethod;
@@ -42,7 +37,7 @@ public class Main {
         // Uso del patrón Abstract Factory
         AbstractFactory.example();
 
-        // Uso del patrón Abstract Factory
+        // Uso del patrón Builder
         Builder.example();
 
         // Uso del patrón Prototype
@@ -93,8 +88,11 @@ public class Main {
         //Uso el patrón State
         StateMain.example();
 
+        // Uso del patrón Strategy
+        StrategyMain.example();
+
         //Uso el patrón Template Method
-        TempleteMethod.example();
+        TemplateMethod.example();
 
         //Uso el patrón Visitor
         VisitorMain.example();

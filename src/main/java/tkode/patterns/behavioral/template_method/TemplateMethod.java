@@ -1,6 +1,6 @@
 package tkode.patterns.behavioral.template_method;
 
-public class TempleteMethod {
+public class TemplateMethod {
     public static void example() {
         AbstractClass classA = new ConcreteClassA();
         AbstractClass classB = new ConcreteClassB();
