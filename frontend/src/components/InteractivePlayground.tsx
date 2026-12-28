@@ -2,10 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { BookmarkCheck, BookmarkPlus, Play, RotateCcw, Sparkles, Terminal } from 'lucide-react';
 import { executePattern } from '../lib/api';
 import { useAuthData } from '../context/AuthDataContext';
+import { useI18n } from '../context/I18nContext';
 import type { ExecutionResult, PatternMetadata } from '../types';
 
 export function InteractivePlayground({ pattern }: { pattern: PatternMetadata }) {
   const { savePlaygroundRun } = useAuthData();
+  const { locale, t } = useI18n();
   const [inputs, setInputs] = useState<Record<string, string | number | boolean>>({ ...pattern.defaultInputs });
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -26,10 +28,10 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
     setError(null);
     setSavedNotice(false);
     try {
-      const response = await executePattern(pattern.id, inputs);
+      const response = await executePattern(pattern.id, inputs, locale);
       setResult(response);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No fue posible ejecutar este patrón.');
+      setError(err instanceof Error ? err.message : t.playground.runErrorFallback);
     } finally {
       setRunning(false);
     }
@@ -50,7 +52,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
         setSavedNotice(true);
       }
     } catch {
-      setError('No se pudo guardar la ejecución. Revisa tu sesión e inténtalo de nuevo.');
+      setError(t.playground.saveError);
     } finally {
       setSaving(false);
     }
@@ -60,7 +62,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <form onSubmit={runSimulation} className="lg:col-span-5 card-surface rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold">Parámetros</h3>
+          <h3 className="font-display text-lg font-semibold">{t.playground.parameters}</h3>
           <button
             type="button"
             onClick={() => setInputs({ ...pattern.defaultInputs })}
@@ -68,7 +70,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
             style={{ color: 'var(--muted)', background: 'var(--surface-alt)' }}
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            Restablecer
+            {t.playground.reset}
           </button>
         </div>
 
@@ -212,7 +214,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
           style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
         >
           <Play className="w-4 h-4" aria-hidden="true" />
-          {running ? 'Ejecutando…' : 'Ejecutar patrón'}
+          {running ? t.playground.running : t.playground.runPattern}
         </button>
 
         {error && (
@@ -226,16 +228,16 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
         {!result ? (
           <div className="card-surface rounded-2xl p-6 text-center space-y-2">
             <Sparkles className="w-6 h-6 mx-auto" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <h3 className="font-display text-lg font-semibold">Listo para experimentar</h3>
+            <h3 className="font-display text-lg font-semibold">{t.playground.readyTitle}</h3>
             <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--muted)' }}>
-              Ajusta los parámetros y pulsa «Ejecutar patrón» para correr la implementación real en Java y observar el flujo paso a paso.
+              {t.playground.readySubtitle}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="card-surface rounded-2xl p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-semibold">Traza paso a paso</h3>
+                <h3 className="font-display text-lg font-semibold">{t.playground.traceTitle}</h3>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono-code" style={{ color: 'var(--muted)' }}>
                     {result.durationMs} ms
@@ -256,7 +258,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
                     ) : (
                       <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
-                    {savedNotice ? 'Guardada' : saving ? 'Guardando…' : 'Guardar ejecución'}
+                    {savedNotice ? t.playground.saved : saving ? t.playground.saving : t.playground.saveRun}
                   </button>
                 </div>
               </div>
@@ -296,7 +298,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
                 style={{ borderColor: '#26303b', color: '#9fb1c3' }}
               >
                 <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
-                Salida de consola
+                {t.playground.consoleOutput}
               </div>
               <pre className="p-4 m-0 overflow-x-auto text-xs sm:text-[13px] leading-6 font-mono-code whitespace-pre-wrap">
                 {result.consoleOutput}
@@ -311,7 +313,7 @@ export function InteractivePlayground({ pattern }: { pattern: PatternMetadata })
                 color: 'var(--ink)',
               }}
             >
-              <span className="font-semibold">Idea clave: </span>
+              <span className="font-semibold">{t.playground.keyTakeawayPrefix}</span>
               {result.keyTakeaway}
             </div>
           </div>

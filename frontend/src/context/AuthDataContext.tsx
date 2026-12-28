@@ -30,6 +30,7 @@ import {
 import { auth, db } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreError';
 import { verifyBackendSession } from '../lib/api';
+import type { AuthErrorKey } from '../i18n/translations';
 import type {
   MasteryStatus,
   PatternProgressDoc,
@@ -41,7 +42,7 @@ import type {
 interface AuthDataContextValue {
   user: User | null;
   authReady: boolean;
-  authError: string | null;
+  authError: AuthErrorKey | null;
   showBrowserFallback: boolean;
   standaloneUrl: string;
   progressByPattern: Record<string, PatternProgressDoc>;
@@ -84,7 +85,7 @@ function normalizeLocalhostUrl(): string {
 export function AuthDataProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<AuthErrorKey | null>(null);
   const [showBrowserFallback, setShowBrowserFallback] = useState(false);
   const [progressByPattern, setProgressByPattern] = useState<Record<string, PatternProgressDoc>>({});
   const [quizAttempts, setQuizAttempts] = useState<QuizAttemptDoc[]>([]);
@@ -133,7 +134,7 @@ export function AuthDataProvider({ children }: { children: ReactNode }) {
       const handleSnapshotErr = (err: unknown, path: string) => {
         const msg = err instanceof Error ? err.message : String(err);
         if (msg.toLowerCase().includes('the client is offline')) {
-          setAuthError('Sin conexión con el servicio de guardado. Revisa tu conexión e inténtalo de nuevo.');
+          setAuthError('offline');
           return;
         }
         handleFirestoreError(err, OperationType.LIST, path);
@@ -236,12 +237,10 @@ export function AuthDataProvider({ children }: { children: ReactNode }) {
       ) {
         setShowBrowserFallback(true);
         setAuthError(
-          code === 'auth/unauthorized-domain'
-            ? 'Este dominio aún se está autorizando para iniciar sesión. Espera unos segundos y recarga.'
-            : 'La ventana de Google no pudo completarse aquí. Puedes abrir la app en una pestaña del navegador.'
+          code === 'auth/unauthorized-domain' ? 'unauthorized_domain' : 'popup_blocked'
         );
       } else {
-        setAuthError('No se pudo iniciar sesión con Google. Inténtalo nuevamente.');
+        setAuthError('generic');
       }
       return null;
     }

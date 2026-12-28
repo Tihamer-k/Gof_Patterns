@@ -1,0 +1,117 @@
+{
+  "q-singleton": {
+    "scenario": "A music platform needs a single global registry of active instruments so every module shares the exact same list.",
+    "question": "Which pattern guarantees a single instance and a global point of access?",
+    "explanation": "Singleton ensures a single instance (like InstrumentManager.getInstance()) shared across the entire application."
+  },
+  "q-factory-method": {
+    "scenario": "A studio wants to add new instrument types in the future without modifying the base class that orchestrates how they are played.",
+    "question": "Which pattern delegates to subclasses the decision of which object to instantiate?",
+    "explanation": "Factory Method defines createInstrument() in InstrumentFactory and lets GuitarFactory or PianoFactory decide the concrete product."
+  },
+  "q-abstract-factory": {
+    "scenario": "You need to create coherent kits (guitar and piano) in either acoustic or electric lines, preventing mismatched families.",
+    "question": "Which pattern produces complete families of related objects?",
+    "explanation": "Abstract Factory (AcousticInstrumentFactory / ElectricInstrumentFactory) builds consistent families without coupling the client to concrete classes."
+  },
+  "q-builder": {
+    "scenario": "Configuring an instrument requires optional name, type, color, and price fields, and a constructor with many parameters would be hard to read.",
+    "question": "Which pattern constructs objects step by step in a fluent way?",
+    "explanation": "InstrumentBuilder chains readable setters and finishes construction with build(), avoiding telescoping constructors."
+  },
+  "q-prototype": {
+    "scenario": "Preparing an instrument from scratch is expensive, so you prefer duplicating an already-configured template.",
+    "question": "Which pattern creates new objects by cloning an existing instance?",
+    "explanation": "Prototype calls clone() on Instrument to duplicate existing instances instead of reconfiguring them from scratch."
+  },
+  "q-adapter": {
+    "scenario": "Your app expects the Instrument interface with play(), but an external ElectricGuitar class only exposes playElectric().",
+    "question": "Which pattern translates an incompatible interface into the one the client expects?",
+    "explanation": "ElectricGuitarAdapter wraps ElectricGuitar and implements Instrument, redirecting play() to playElectric()."
+  },
+  "q-bridge": {
+    "scenario": "You want to freely combine instrument types (Guitar, Piano) with sound implementations (Acoustic, Electric) without multiplying subclasses.",
+    "question": "Which pattern decouples an abstraction from its implementation so both vary independently?",
+    "explanation": "Bridge injects InstrumentImpl into Instrument, avoiding a combinatorial explosion of subclasses."
+  },
+  "q-composite": {
+    "scenario": "You want to play both an individual instrument and a whole group (containing more instruments or subgroups) with the same play() method.",
+    "question": "Which pattern arranges objects in a tree and treats leaves and composites uniformly?",
+    "explanation": "InstrumentLeaf and InstrumentGroup share InstrumentComponent, allowing groups and items to be treated identically."
+  },
+  "q-decorator": {
+    "scenario": "You need to dynamically add tuning and amplification to an instrument at runtime without creating a subclass for every combination.",
+    "question": "Which pattern adds responsibilities to an object dynamically by wrapping it?",
+    "explanation": "TunedInstrument and AmplifiedInstrument extend InstrumentDecorator to stack behaviors around BasicInstrument."
+  },
+  "q-facade": {
+    "scenario": "To start a rehearsal, you must turn on the amplifier, set volume, enable effects, and turn on the guitar in the exact right order.",
+    "question": "Which pattern offers a simple interface to hide a complex subsystem?",
+    "explanation": "InstrumentFacade wraps Amplifier, Effects, and Guitar behind playInstrument() and stopInstrument()."
+  },
+  "q-flyweight": {
+    "scenario": "A virtual concert renders thousands of notes played by acoustic and electric guitars, and you don't want to allocate thousands of identical objects.",
+    "question": "Which pattern reuses shared intrinsic state to save memory?",
+    "explanation": "InstrumentFactory caches Guitar instances by type and reuses the same object to play different notes (extrinsic state)."
+  },
+  "q-proxy": {
+    "scenario": "Creating the real guitar is heavy, so you want to instantiate it only when someone tries to play it, adding setup and cleanup.",
+    "question": "Which pattern acts as a surrogate to control access or lifecycle of another object?",
+    "explanation": "InstrumentProxy defers instantiating Guitar until the first play() call and runs pre/post tasks."
+  },
+  "q-chain": {
+    "scenario": "A request to play an instrument passes through GuitarHandler, DrumsHandler, and PianoHandler until the first compatible handler processes it.",
+    "question": "Which pattern avoids coupling sender and receiver by passing the request down a chain?",
+    "explanation": "Each InstrumentHandler decides whether to handle the request or forward it to its successor, avoiding rigid conditionals in the client."
+  },
+  "q-command": {
+    "scenario": "A musician wants to parameterize actions (play guitar, queue, or undo orders) by encapsulating each request as an object.",
+    "question": "Which pattern turns a request into a standalone object?",
+    "explanation": "GuitarCommand encapsulates the Guitar.play() call behind InstrumentCommand.execute(), decoupling the Musician (invoker)."
+  },
+  "q-interpreter": {
+    "scenario": "You need to evaluate simple pricing expressions by summing variables defined in a context such as price_guitar + price_amplifier.",
+    "question": "Which pattern models a grammar and evaluates sentences against a context?",
+    "explanation": "VariableExpression and AddExpression implement InstrumentExpression.interpret(context) to evaluate expression trees."
+  },
+  "q-iterator": {
+    "scenario": "You want to walk through an instrument collection sequentially using hasNext() and next() without exposing the internal list.",
+    "question": "Which pattern encapsulates sequential traversal of a collection?",
+    "explanation": "InstrumentListIterator traverses InstrumentList via InstrumentIterator while hiding its internal representation."
+  },
+  "q-mediator": {
+    "scenario": "Band members must send cues and coordinate to play together without keeping direct references to every other member.",
+    "question": "Which pattern centralizes communication between objects to reduce coupling?",
+    "explanation": "MusicBand implements InstrumentMediator and coordinates messages between GuitarPlayer and PianoPlayer."
+  },
+  "q-memento": {
+    "scenario": "A music editor needs to save a checkpoint of the current state and restore it later without breaking encapsulation.",
+    "question": "Which pattern captures and restores internal snapshots of an object?",
+    "explanation": "Originator creates and restores Memento instances managed by Caretaker, enabling checkpoints or undo."
+  },
+  "q-observer": {
+    "scenario": "When a channel's state changes, all registered subscribers must receive the notification automatically.",
+    "question": "Which pattern establishes a one-to-many subscription and notification relationship?",
+    "explanation": "Subject keeps a list of Observers and calls update(message) whenever its message changes."
+  },
+  "q-state": {
+    "scenario": "A component alters its behavior and automatically switches from one internal state to another on each doAction() call.",
+    "question": "Which pattern changes behavior when internal state changes?",
+    "explanation": "ContextState delegates doAction() to the active State object, and ConcreteStateA/ConcreteStateB alternate the context's state."
+  },
+  "q-strategy": {
+    "scenario": "At runtime the user chooses between adding or subtracting two numbers using the same Context class.",
+    "question": "Which pattern encapsulates a family of interchangeable algorithms?",
+    "explanation": "Context accepts different Strategy implementations (ConcreteStrategyAdd / ConcreteStrategySubtract) swappable at runtime."
+  },
+  "q-template-method": {
+    "scenario": "Several classes share the same sequence (common step -> specific step -> optional hook), varying only the specific step.",
+    "question": "Which pattern fixes an algorithm's skeleton while delegating variable steps to subclasses?",
+    "explanation": "AbstractClass.templateMethod() fixes execution order and ConcreteClassA/B override specificOperation() and optionally hook()."
+  },
+  "q-visitor": {
+    "scenario": "You want to add new operations over ConcreteElementA and ConcreteElementB without modifying their existing classes.",
+    "question": "Which pattern separates new operations from the object structure they operate on?",
+    "explanation": "Visitor uses double dispatch (element.accept(visitor) -> visitor.visit(this)) to add operations without editing the elements."
+  }
+}

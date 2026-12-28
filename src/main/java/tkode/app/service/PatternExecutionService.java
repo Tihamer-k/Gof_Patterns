@@ -1,6 +1,7 @@
 package tkode.app.service;
 
 import org.springframework.stereotype.Service;
+import tkode.app.config.LocaleSupport;
 import tkode.app.domain.PatternDetailView.ExecutionResult;
 import tkode.app.domain.PatternDetailView.ExecutionStep;
 import tkode.app.domain.PatternMetadata;
@@ -65,7 +66,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+
+import static tkode.app.config.LocaleSupport.tr;
 
 @Service
 public class PatternExecutionService {
@@ -73,6 +77,11 @@ public class PatternExecutionService {
     private final Object consoleLock = new Object();
 
     public ExecutionResult execute(PatternMetadata metadata, Map<String, Object> rawInputs) {
+        return execute(metadata, rawInputs, LocaleSupport.DEFAULT_LOCALE);
+    }
+
+    public ExecutionResult execute(PatternMetadata metadata, Map<String, Object> rawInputs, Locale locale) {
+        boolean en = LocaleSupport.isEnglish(locale);
         Map<String, Object> inputs = mergeInputs(metadata.defaultInputs(), rawInputs);
         List<ExecutionStep> steps = new ArrayList<>();
         long startNanos = System.nanoTime();
@@ -84,7 +93,7 @@ public class PatternExecutionService {
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             try (PrintStream capture = new PrintStream(buffer, true, StandardCharsets.UTF_8)) {
                 System.setOut(capture);
-                takeaway = runPattern(metadata.id(), inputs, steps);
+                takeaway = runPattern(metadata.id(), inputs, steps, en);
             } finally {
                 System.setOut(originalOut);
             }
@@ -116,148 +125,198 @@ public class PatternExecutionService {
         return merged;
     }
 
-    private String runPattern(String id, Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runPattern(String id, Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         return switch (id) {
-            case "singleton" -> runSingleton(in, steps);
-            case "factory-method" -> runFactoryMethod(in, steps);
-            case "abstract-factory" -> runAbstractFactory(in, steps);
-            case "builder" -> runBuilder(in, steps);
-            case "prototype" -> runPrototype(in, steps);
-            case "adapter" -> runAdapter(in, steps);
-            case "bridge" -> runBridge(in, steps);
-            case "composite" -> runComposite(in, steps);
-            case "decorator" -> runDecorator(in, steps);
-            case "facade" -> runFacade(in, steps);
-            case "flyweight" -> runFlyweight(in, steps);
-            case "proxy" -> runProxy(in, steps);
-            case "chain-of-responsibility" -> runChain(in, steps);
-            case "command" -> runCommand(in, steps);
-            case "interpreter" -> runInterpreter(in, steps);
-            case "iterator" -> runIterator(in, steps);
-            case "mediator" -> runMediator(in, steps);
-            case "memento" -> runMemento(in, steps);
-            case "observer" -> runObserver(in, steps);
-            case "state" -> runState(in, steps);
-            case "strategy" -> runStrategy(in, steps);
-            case "template-method" -> runTemplateMethod(in, steps);
-            case "visitor" -> runVisitor(in, steps);
-            default -> throw new IllegalArgumentException("Ejecución no soportada para el patrón: " + id);
+            case "singleton" -> runSingleton(in, steps, en);
+            case "factory-method" -> runFactoryMethod(in, steps, en);
+            case "abstract-factory" -> runAbstractFactory(in, steps, en);
+            case "builder" -> runBuilder(in, steps, en);
+            case "prototype" -> runPrototype(in, steps, en);
+            case "adapter" -> runAdapter(in, steps, en);
+            case "bridge" -> runBridge(in, steps, en);
+            case "composite" -> runComposite(in, steps, en);
+            case "decorator" -> runDecorator(in, steps, en);
+            case "facade" -> runFacade(in, steps, en);
+            case "flyweight" -> runFlyweight(in, steps, en);
+            case "proxy" -> runProxy(in, steps, en);
+            case "chain-of-responsibility" -> runChain(in, steps, en);
+            case "command" -> runCommand(in, steps, en);
+            case "interpreter" -> runInterpreter(in, steps, en);
+            case "iterator" -> runIterator(in, steps, en);
+            case "mediator" -> runMediator(in, steps, en);
+            case "memento" -> runMemento(in, steps, en);
+            case "observer" -> runObserver(in, steps, en);
+            case "state" -> runState(in, steps, en);
+            case "strategy" -> runStrategy(in, steps, en);
+            case "template-method" -> runTemplateMethod(in, steps, en);
+            case "visitor" -> runVisitor(in, steps, en);
+            default -> throw new IllegalArgumentException(tr(en,
+                    "Ejecución no soportada para el patrón: " + id,
+                    "Execution not supported for pattern: " + id));
         };
     }
 
-    private String runSingleton(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runSingleton(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String first = sanitizeText(in.get("firstInstrument"), "Guitar", 40);
         String second = sanitizeText(in.get("secondInstrument"), "Violin", 40);
         boolean removeSecond = asBoolean(in.get("removeAfterAdd"), true);
 
         InstrumentManager refA = InstrumentManager.getInstance();
         InstrumentManager refB = InstrumentManager.getInstance();
-        steps.add(new ExecutionStep(1, "InstrumentManager", "getInstance()", "refA == refB es " + (refA == refB) + " (misma dirección en memoria)."));
+        steps.add(new ExecutionStep(1, "InstrumentManager", "getInstance()", tr(en,
+                "refA == refB es " + (refA == refB) + " (misma dirección en memoria).",
+                "refA == refB is " + (refA == refB) + " (same memory address).")));
 
         refA.addInstrument(first);
-        steps.add(new ExecutionStep(2, "refA", "addInstrument", "Se agregó '" + first + "' usando la primera referencia."));
+        steps.add(new ExecutionStep(2, "refA", "addInstrument", tr(en,
+                "Se agregó '" + first + "' usando la primera referencia.",
+                "Added '" + first + "' using the first reference.")));
         refB.addInstrument(second);
-        steps.add(new ExecutionStep(3, "refB", "addInstrument", "Se agregó '" + second + "' usando la segunda referencia."));
+        steps.add(new ExecutionStep(3, "refB", "addInstrument", tr(en,
+                "Se agregó '" + second + "' usando la segunda referencia.",
+                "Added '" + second + "' using the second reference.")));
         refA.printInstruments();
         if (removeSecond) {
             refA.removeInstrument(second);
-            steps.add(new ExecutionStep(4, "refA", "removeInstrument", "Al eliminar '" + second + "' desde refA, el cambio también se refleja en refB."));
+            steps.add(new ExecutionStep(4, "refA", "removeInstrument", tr(en,
+                    "Al eliminar '" + second + "' desde refA, el cambio también se refleja en refB.",
+                    "Removing '" + second + "' through refA is also reflected in refB.")));
             refB.printInstruments();
         }
         // Clean state after demo so repeated runs remain deterministic.
         refA.removeInstrument(first);
         refA.removeInstrument(second);
-        return "Dos llamadas a getInstance() devuelven exactamente la misma instancia única; cualquier mutación es visible globalmente.";
+        return tr(en,
+                "Dos llamadas a getInstance() devuelven exactamente la misma instancia única; cualquier mutación es visible globalmente.",
+                "Two calls to getInstance() return the exact same unique instance; every mutation is visible globally.");
     }
 
-    private String runFactoryMethod(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runFactoryMethod(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String type = sanitizeText(in.get("instrumentType"), "both", 20);
-        steps.add(new ExecutionStep(1, "Cliente", "Seleccionar fábrica", "Se elige la fábrica concreta sin acoplarse a la clase final del instrumento."));
+        steps.add(new ExecutionStep(1, tr(en, "Cliente", "Client"), tr(en, "Seleccionar fábrica", "Select factory"), tr(en,
+                "Se elige la fábrica concreta sin acoplarse a la clase final del instrumento.",
+                "Selects the concrete factory without coupling to the final instrument class.")));
         if ("guitar".equals(type) || "both".equals(type)) {
             var factory = new GuitarFactory();
-            steps.add(new ExecutionStep(2, "GuitarFactory", "createInstrument()", "Instancia Guitar detrás de la interfaz Instrument."));
+            steps.add(new ExecutionStep(2, "GuitarFactory", "createInstrument()", tr(en,
+                    "Instancia Guitar detrás de la interfaz Instrument.",
+                    "Instantiates Guitar behind the Instrument interface.")));
             factory.playInstrument();
         }
         if ("piano".equals(type) || "both".equals(type)) {
             var factory = new PianoFactory();
-            steps.add(new ExecutionStep(steps.size() + 1, "PianoFactory", "createInstrument()", "Instancia Piano detrás de la interfaz Instrument."));
+            steps.add(new ExecutionStep(steps.size() + 1, "PianoFactory", "createInstrument()", tr(en,
+                    "Instancia Piano detrás de la interfaz Instrument.",
+                    "Instantiates Piano behind the Instrument interface.")));
             factory.playInstrument();
         }
-        return "Las subclases concretas deciden qué objeto crear; el cliente solo invoca la operación de la fábrica abstracta.";
+        return tr(en,
+                "Las subclases concretas deciden qué objeto crear; el cliente solo invoca la operación de la fábrica abstracta.",
+                "Concrete subclasses decide which object to create; the client only calls the abstract factory operation.");
     }
 
-    private String runAbstractFactory(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runAbstractFactory(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String family = sanitizeText(in.get("family"), "acoustic", 20);
         tkode.patterns.creational.abstract_factory.factory.InstrumentFactory factory =
                 "electric".equals(family) ? new ElectricInstrumentFactory() : new AcousticInstrumentFactory();
         String factoryName = factory.getClass().getSimpleName();
-        steps.add(new ExecutionStep(1, "Cliente", "Elegir familia", "Se selecciona " + factoryName + " para garantizar productos compatibles."));
+        steps.add(new ExecutionStep(1, tr(en, "Cliente", "Client"), tr(en, "Elegir familia", "Choose family"), tr(en,
+                "Se selecciona " + factoryName + " para garantizar productos compatibles.",
+                "Selects " + factoryName + " to guarantee compatible products.")));
 
         var guitar = factory.createGuitar();
         var piano = factory.createPiano();
-        steps.add(new ExecutionStep(2, factoryName, "createGuitar() / createPiano()", "Se crean " + guitar.getClass().getSimpleName() + " y " + piano.getClass().getSimpleName() + "."));
+        steps.add(new ExecutionStep(2, factoryName, "createGuitar() / createPiano()", tr(en,
+                "Se crean " + guitar.getClass().getSimpleName() + " y " + piano.getClass().getSimpleName() + ".",
+                "Creates " + guitar.getClass().getSimpleName() + " and " + piano.getClass().getSimpleName() + ".")));
         guitar.play();
         piano.play();
-        return "Cada fábrica concreta entrega una familia coherente de instrumentos (acústicos o eléctricos) sin mezclar productos incompatibles.";
+        return tr(en,
+                "Cada fábrica concreta entrega una familia coherente de instrumentos (acústicos o eléctricos) sin mezclar productos incompatibles.",
+                "Each concrete factory delivers a coherent family of instruments (acoustic or electric) without mixing incompatible products.");
     }
 
-    private String runBuilder(Map<String, Object> in, List<ExecutionStep> steps) {
-        String name = sanitizeText(in.get("name"), "Guitarra Clásica", 40);
+    private String runBuilder(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
+        String name = sanitizeText(in.get("name"), tr(en, "Guitarra Clásica", "Classic Guitar"), 40);
         String type = sanitizeText(in.get("type"), "Acoustic", 30);
         String color = sanitizeText(in.get("color"), "Sunburst", 30);
         double price = asDouble(in.get("price"), 1_200_000.0, 0.0, 100_000_000.0);
 
-        steps.add(new ExecutionStep(1, "InstrumentBuilder", "Configuración fluida", "Se encadenan nombre, tipo, color y precio paso a paso."));
+        steps.add(new ExecutionStep(1, "InstrumentBuilder", tr(en, "Configuración fluida", "Fluent configuration"), tr(en,
+                "Se encadenan nombre, tipo, color y precio paso a paso.",
+                "Chains name, type, color, and price step by step.")));
         var instrument = new InstrumentBuilder()
                 .setName(name)
                 .setType(type)
                 .setColor(color)
                 .setPrice(price)
                 .build();
-        steps.add(new ExecutionStep(2, "InstrumentBuilder", "build()", "Entrega la instancia final configurada sin constructores telescópicos."));
+        steps.add(new ExecutionStep(2, "InstrumentBuilder", "build()", tr(en,
+                "Entrega la instancia final configurada sin constructores telescópicos.",
+                "Delivers the configured final instance without telescoping constructors.")));
         System.out.println(instrument);
         instrument.play();
-        return "Builder mejora la legibilidad y flexibilidad al construir objetos con múltiples atributos.";
+        return tr(en,
+                "Builder mejora la legibilidad y flexibilidad al construir objetos con múltiples atributos.",
+                "Builder improves readability and flexibility when constructing objects with multiple attributes.");
     }
 
-    private String runPrototype(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runPrototype(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String base = sanitizeText(in.get("prototype"), "guitar", 20);
         int copies = asInt(in.get("copies"), 2, 1, 5);
         tkode.patterns.creational.prototype.Instrument prototype =
                 "piano".equals(base)
                         ? new tkode.patterns.creational.prototype.Piano()
                         : new tkode.patterns.creational.prototype.Guitar();
-        steps.add(new ExecutionStep(1, prototype.getClass().getSimpleName(), "Crear prototipo base", "Se toma como plantilla para evitar inicializaciones costosas."));
+        steps.add(new ExecutionStep(1, prototype.getClass().getSimpleName(), tr(en, "Crear prototipo base", "Create base prototype"), tr(en,
+                "Se toma como plantilla para evitar inicializaciones costosas.",
+                "Used as a template to avoid expensive repeated initialization.")));
         try {
             for (int i = 1; i <= copies; i++) {
                 var clone = (tkode.patterns.creational.prototype.Instrument) prototype.clone();
                 boolean distinct = clone != prototype;
-                steps.add(new ExecutionStep(i + 1, "clone() #" + i, "Duplicar instancia", "Instancia independiente (clone != original: " + distinct + ")."));
+                steps.add(new ExecutionStep(i + 1, "clone() #" + i, tr(en, "Duplicar instancia", "Duplicate instance"), tr(en,
+                        "Instancia independiente (clone != original: " + distinct + ").",
+                        "Independent instance (clone != original: " + distinct + ").")));
                 clone.play();
             }
         } catch (CloneNotSupportedException ex) {
-            throw new IllegalStateException("No fue posible clonar el prototipo.", ex);
+            throw new IllegalStateException(tr(en, "No fue posible clonar el prototipo.", "Failed to clone the prototype."), ex);
         }
-        return "Cada llamada a clone() produce una nueva instancia independiente basada en la plantilla original.";
+        return tr(en,
+                "Cada llamada a clone() produce una nueva instancia independiente basada en la plantilla original.",
+                "Each clone() call produces a new independent instance based on the original template.");
     }
 
-    private String runAdapter(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runAdapter(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         boolean useAdapter = asBoolean(in.get("useAdapter"), true);
         ElectricGuitar adaptee = new ElectricGuitar();
-        steps.add(new ExecutionStep(1, "ElectricGuitar", "Clase existente incompatible", "Solo expone playElectric(), no la interfaz Instrument.play()."));
+        steps.add(new ExecutionStep(1, "ElectricGuitar", tr(en, "Clase existente incompatible", "Existing incompatible class"), tr(en,
+                "Solo expone playElectric(), no la interfaz Instrument.play().",
+                "Only exposes playElectric(), not the Instrument.play() interface.")));
         if (useAdapter) {
             tkode.patterns.structural.adapter.Instrument adapter = new ElectricGuitarAdapter(adaptee);
-            steps.add(new ExecutionStep(2, "ElectricGuitarAdapter", "play() -> playElectric()", "Traduce la interfaz esperada por el cliente hacia el método del objeto adaptado."));
+            steps.add(new ExecutionStep(2, "ElectricGuitarAdapter", "play() -> playElectric()", tr(en,
+                    "Traduce la interfaz esperada por el cliente hacia el método del objeto adaptado.",
+                    "Translates the client's expected interface into the adaptee's method.")));
             adapter.play();
-            return "El adaptador permite integrar clases incompatibles sin modificar su código original ni el del cliente.";
+            return tr(en,
+                    "El adaptador permite integrar clases incompatibles sin modificar su código original ni el del cliente.",
+                    "The adapter lets incompatible classes work together without modifying either side's source code.");
         }
-        System.out.println("Cliente: esperando Instrument.play()...");
-        System.out.println("ElectricGuitar no implementa Instrument; llamada directa sin adaptador no compilaría.");
-        steps.add(new ExecutionStep(2, "Cliente", "Sin adaptador", "No puede invocar play() sobre ElectricGuitar porque las interfaces no coinciden."));
-        return "Sin Adapter, el cliente quedaría acoplado a métodos específicos de cada proveedor.";
+        System.out.println(tr(en, "Cliente: esperando Instrument.play()...", "Client: expecting Instrument.play()..."));
+        System.out.println(tr(en,
+                "ElectricGuitar no implementa Instrument; llamada directa sin adaptador no compilaría.",
+                "ElectricGuitar does not implement Instrument; a direct call without an adapter would not compile."));
+        steps.add(new ExecutionStep(2, tr(en, "Cliente", "Client"), tr(en, "Sin adaptador", "Without adapter"), tr(en,
+                "No puede invocar play() sobre ElectricGuitar porque las interfaces no coinciden.",
+                "Cannot invoke play() on ElectricGuitar because the interfaces do not match.")));
+        return tr(en,
+                "Sin Adapter, el cliente quedaría acoplado a métodos específicos de cada proveedor.",
+                "Without Adapter, the client would be coupled to each provider's specific methods.");
     }
 
-    private String runBridge(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runBridge(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String abstraction = sanitizeText(in.get("abstraction"), "guitar", 20);
         String implementation = sanitizeText(in.get("implementation"), "acoustic", 20);
         InstrumentImpl impl = "electric".equals(implementation) ? new ElectricImpl() : new AcousticImpl();
@@ -266,13 +325,19 @@ public class PatternExecutionService {
                         ? new tkode.patterns.structural.bridge.Piano(impl)
                         : new tkode.patterns.structural.bridge.Guitar(impl);
 
-        steps.add(new ExecutionStep(1, "Abstracción", instrument.getClass().getSimpleName(), "Separa el tipo de instrumento de cómo produce su sonido."));
-        steps.add(new ExecutionStep(2, "Implementador", impl.getClass().getSimpleName(), "Se inyecta por composición en tiempo de ejecución."));
+        steps.add(new ExecutionStep(1, tr(en, "Abstracción", "Abstraction"), instrument.getClass().getSimpleName(), tr(en,
+                "Separa el tipo de instrumento de cómo produce su sonido.",
+                "Separates the instrument type from how it produces sound.")));
+        steps.add(new ExecutionStep(2, tr(en, "Implementador", "Implementor"), impl.getClass().getSimpleName(), tr(en,
+                "Se inyecta por composición en tiempo de ejecución.",
+                "Injected via composition at runtime.")));
         instrument.play();
-        return "Bridge evita multiplicar subclases (GuitarAcoustic, GuitarElectric, PianoAcoustic, PianoElectric) combinando abstracción e implementación por composición.";
+        return tr(en,
+                "Bridge evita multiplicar subclases (GuitarAcoustic, GuitarElectric, PianoAcoustic, PianoElectric) combinando abstracción e implementación por composición.",
+                "Bridge avoids multiplying subclasses (GuitarAcoustic, GuitarElectric, PianoAcoustic, PianoElectric) by combining abstraction and implementation via composition.");
     }
 
-    private String runComposite(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runComposite(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         boolean includeGuitar = asBoolean(in.get("includeGuitar"), true);
         boolean includePiano = asBoolean(in.get("includePiano"), true);
         boolean includeSubgroup = asBoolean(in.get("includeSubgroup"), true);
@@ -289,48 +354,70 @@ public class PatternExecutionService {
             strings.addInstrument(new InstrumentLeaf("Violin"));
             strings.addInstrument(new InstrumentLeaf("Cello"));
             rootGroup.addInstrument(strings);
-            steps.add(new ExecutionStep(1, "InstrumentGroup (raíz)", "Anidar subgrupo", "Un grupo compuesto contiene hojas y otro InstrumentGroup."));
+            steps.add(new ExecutionStep(1, tr(en, "InstrumentGroup (raíz)", "InstrumentGroup (root)"), tr(en, "Anidar subgrupo", "Nest subgroup"), tr(en,
+                    "Un grupo compuesto contiene hojas y otro InstrumentGroup.",
+                    "A composite group holds leaves as well as another InstrumentGroup.")));
         } else {
-            steps.add(new ExecutionStep(1, "InstrumentGroup (raíz)", "Agregar hojas", "Agrupa los instrumentos individuales seleccionados."));
+            steps.add(new ExecutionStep(1, tr(en, "InstrumentGroup (raíz)", "InstrumentGroup (root)"), tr(en, "Agregar hojas", "Add leaves"), tr(en,
+                    "Agrupa los instrumentos individuales seleccionados.",
+                    "Groups the selected individual instruments.")));
         }
-        steps.add(new ExecutionStep(2, "Cliente", "rootGroup.play()", "Invoca la misma operación uniforme sobre todo el árbol."));
+        steps.add(new ExecutionStep(2, tr(en, "Cliente", "Client"), "rootGroup.play()", tr(en,
+                "Invoca la misma operación uniforme sobre todo el árbol.",
+                "Invokes the exact same uniform operation across the whole tree.")));
         rootGroup.play();
-        return "Composite permite tratar objetos individuales y colecciones jerárquicas anidadas exactamente con la misma interfaz.";
+        return tr(en,
+                "Composite permite tratar objetos individuales y colecciones jerárquicas anidadas exactamente con la misma interfaz.",
+                "Composite lets you treat individual objects and nested hierarchical collections through the exact same interface.");
     }
 
-    private String runDecorator(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runDecorator(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         boolean tuned = asBoolean(in.get("tuned"), true);
         boolean amplified = asBoolean(in.get("amplified"), true);
 
         tkode.patterns.structural.decorator.Instrument instrument = new BasicInstrument();
-        steps.add(new ExecutionStep(1, "BasicInstrument", "Componente base", "Se crea la instancia sin extras."));
+        steps.add(new ExecutionStep(1, "BasicInstrument", tr(en, "Componente base", "Base component"), tr(en,
+                "Se crea la instancia sin extras.",
+                "Creates the base instance without extras.")));
         if (tuned) {
             instrument = new TunedInstrument(instrument);
-            steps.add(new ExecutionStep(steps.size() + 1, "TunedInstrument", "Envolver", "Añade afinación delegando primero al componente interno."));
+            steps.add(new ExecutionStep(steps.size() + 1, "TunedInstrument", tr(en, "Envolver", "Wrap"), tr(en,
+                    "Añade afinación delegando primero al componente interno.",
+                    "Adds tuning while delegating first to the wrapped component.")));
         }
         if (amplified) {
             instrument = new AmplifiedInstrument(instrument);
-            steps.add(new ExecutionStep(steps.size() + 1, "AmplifiedInstrument", "Envolver", "Añade amplificación dinámica sobre la cadena existente."));
+            steps.add(new ExecutionStep(steps.size() + 1, "AmplifiedInstrument", tr(en, "Envolver", "Wrap"), tr(en,
+                    "Añade amplificación dinámica sobre la cadena existente.",
+                    "Adds dynamic amplification on top of the existing chain.")));
         }
         instrument.play();
-        return "Los decoradores se apilan en tiempo de ejecución sin modificar BasicInstrument ni crear subclases para cada combinación.";
+        return tr(en,
+                "Los decoradores se apilan en tiempo de ejecución sin modificar BasicInstrument ni crear subclases para cada combinación.",
+                "Decorators stack at runtime without modifying BasicInstrument or creating subclasses for every combination.");
     }
 
-    private String runFacade(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runFacade(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String action = sanitizeText(in.get("action"), "both", 20);
         InstrumentFacade facade = new InstrumentFacade();
         if ("play".equals(action) || "both".equals(action)) {
-            steps.add(new ExecutionStep(1, "InstrumentFacade", "playInstrument()", "Orquesta Amplifier, Effects y Guitar en una sola llamada."));
+            steps.add(new ExecutionStep(1, "InstrumentFacade", "playInstrument()", tr(en,
+                    "Orquesta Amplifier, Effects y Guitar en una sola llamada.",
+                    "Orchestrates Amplifier, Effects, and Guitar in a single call.")));
             facade.playInstrument();
         }
         if ("stop".equals(action) || "both".equals(action)) {
-            steps.add(new ExecutionStep(steps.size() + 1, "InstrumentFacade", "stopInstrument()", "Apaga los tres subsistemas en orden seguro."));
+            steps.add(new ExecutionStep(steps.size() + 1, "InstrumentFacade", "stopInstrument()", tr(en,
+                    "Apaga los tres subsistemas en orden seguro.",
+                    "Shuts down all three subsystems in a safe order.")));
             facade.stopInstrument();
         }
-        return "Facade oculta el orden y detalle de múltiples subsistemas detrás de operaciones claras y simples.";
+        return tr(en,
+                "Facade oculta el orden y detalle de múltiples subsistemas detrás de operaciones claras y simples.",
+                "Facade hides the ordering and details of multiple subsystems behind clear, simple operations.");
     }
 
-    private String runFlyweight(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runFlyweight(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String type = sanitizeText(in.get("guitarType"), "Acoustic", 20);
         String note1 = sanitizeText(in.get("note1"), "C", 5);
         String note2 = sanitizeText(in.get("note2"), "G", 5);
@@ -338,27 +425,39 @@ public class PatternExecutionService {
         var first = InstrumentFactory.getInstrument(type);
         var second = InstrumentFactory.getInstrument(type);
         boolean reused = first == second;
-        steps.add(new ExecutionStep(1, "InstrumentFactory", "getInstrument('" + type + "')", "Primera y segunda solicitud comparten la misma instancia: " + reused + "."));
+        steps.add(new ExecutionStep(1, "InstrumentFactory", "getInstrument('" + type + "')", tr(en,
+                "Primera y segunda solicitud comparten la misma instancia: " + reused + ".",
+                "First and second requests share the exact same instance: " + reused + ".")));
         first.play(note1);
         second.play(note2);
-        steps.add(new ExecutionStep(2, "Guitar (flyweight)", "play(nota)", "El tipo es estado intrínseco compartido; la nota (" + note1 + ", " + note2 + ") es estado extrínseco."));
-        return "Flyweight reduce drásticamente el consumo de memoria compartiendo instancias con estado intrínseco idéntico.";
+        steps.add(new ExecutionStep(2, "Guitar (flyweight)", tr(en, "play(nota)", "play(note)"), tr(en,
+                "El tipo es estado intrínseco compartido; la nota (" + note1 + ", " + note2 + ") es estado extrínseco.",
+                "The type is shared intrinsic state; the note (" + note1 + ", " + note2 + ") is extrinsic state.")));
+        return tr(en,
+                "Flyweight reduce drásticamente el consumo de memoria compartiendo instancias con estado intrínseco idéntico.",
+                "Flyweight drastically reduces memory usage by sharing instances with identical intrinsic state.");
     }
 
-    private String runProxy(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runProxy(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         int calls = asInt(in.get("calls"), 2, 1, 4);
         InstrumentProxy proxy = new InstrumentProxy();
         for (int i = 1; i <= calls; i++) {
             String note = i == 1
-                    ? "Primera llamada: inicializa perezosamente la guitarra real antes de tocar."
-                    : "Llamada #" + i + ": reutiliza la guitarra ya creada y vuelve a preparar/limpiar.";
+                    ? tr(en,
+                    "Primera llamada: inicializa perezosamente la guitarra real antes de tocar.",
+                    "First call: lazily initializes the real guitar before playing.")
+                    : tr(en,
+                    "Llamada #" + i + ": reutiliza la guitarra ya creada y vuelve a preparar/limpiar.",
+                    "Call #" + i + ": reuses the already-created guitar and runs setup/cleanup again.");
             steps.add(new ExecutionStep(i, "InstrumentProxy", "play() #" + i, note));
             proxy.play();
         }
-        return "Proxy controla cuándo se crea el objeto real (lazy loading) y agrega lógica transversal antes y después.";
+        return tr(en,
+                "Proxy controla cuándo se crea el objeto real (lazy loading) y agrega lógica transversal antes y después.",
+                "Proxy controls when the real object is created (lazy loading) and wraps calls with cross-cutting logic.");
     }
 
-    private String runChain(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runChain(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String request = sanitizeText(in.get("instrument"), "piano", 20).toLowerCase();
         InstrumentHandler guitar = new GuitarHandler();
         InstrumentHandler drums = new DrumsHandler();
@@ -366,41 +465,54 @@ public class PatternExecutionService {
         guitar.setSuccessor(drums);
         drums.setSuccessor(piano);
 
-        steps.add(new ExecutionStep(1, "Cadena", "Guitar -> Drums -> Piano", "La solicitud '" + request + "' entra siempre por el primer eslabón."));
+        steps.add(new ExecutionStep(1, tr(en, "Cadena", "Chain"), "Guitar -> Drums -> Piano", tr(en,
+                "La solicitud '" + request + "' entra siempre por el primer eslabón.",
+                "The request '" + request + "' always enters through the first link.")));
         guitar.play(request);
         String handlerNote = switch (request) {
-            case "guitar" -> "Atendida inmediatamente por GuitarHandler.";
-            case "drums" -> "GuitarHandler delegó en DrumsHandler.";
-            case "piano" -> "GuitarHandler y DrumsHandler delegaron hasta PianoHandler.";
-            default -> "Ningún eslabón pudo manejar '" + request + "'; se alcanzó el final de la cadena.";
+            case "guitar" -> tr(en, "Atendida inmediatamente por GuitarHandler.", "Handled immediately by GuitarHandler.");
+            case "drums" -> tr(en, "GuitarHandler delegó en DrumsHandler.", "GuitarHandler forwarded it to DrumsHandler.");
+            case "piano" -> tr(en, "GuitarHandler y DrumsHandler delegaron hasta PianoHandler.", "GuitarHandler and DrumsHandler forwarded it down to PianoHandler.");
+            default -> tr(en,
+                    "Ningún eslabón pudo manejar '" + request + "'; se alcanzó el final de la cadena.",
+                    "No handler could process '" + request + "'; the end of the chain was reached.");
         };
-        steps.add(new ExecutionStep(2, "Resultado", "Resolución en cascada", handlerNote));
-        return "La cadena desacopla al remitente del receptor permitiendo agregar o reordenar manejadores fácilmente.";
+        steps.add(new ExecutionStep(2, tr(en, "Resultado", "Result"), tr(en, "Resolución en cascada", "Cascading resolution"), handlerNote));
+        return tr(en,
+                "La cadena desacopla al remitente del receptor permitiendo agregar o reordenar manejadores fácilmente.",
+                "The chain decouples sender and receiver so handlers can be added or reordered easily.");
     }
 
-    private String runCommand(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runCommand(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         int times = asInt(in.get("repeat"), 2, 1, 4);
         Musician invoker = new Musician();
         var receiver = new tkode.patterns.behavioral.command.Guitar();
         InstrumentCommand command = new GuitarCommand(receiver);
         invoker.setCommand(command);
 
-        steps.add(new ExecutionStep(1, "Musician (Invoker)", "setCommand(GuitarCommand)", "El invocador no conoce la clase Guitar; solo conoce la interfaz InstrumentCommand."));
+        steps.add(new ExecutionStep(1, "Musician (Invoker)", "setCommand(GuitarCommand)", tr(en,
+                "El invocador no conoce la clase Guitar; solo conoce la interfaz InstrumentCommand.",
+                "The invoker does not know Guitar; it only depends on the InstrumentCommand interface.")));
         for (int i = 1; i <= times; i++) {
-            steps.add(new ExecutionStep(i + 1, "GuitarCommand", "execute() #" + i, "Encapsula y delega la acción al receptor Guitar.play()."));
+            steps.add(new ExecutionStep(i + 1, "GuitarCommand", "execute() #" + i, tr(en,
+                    "Encapsula y delega la acción al receptor Guitar.play().",
+                    "Encapsulates and delegates the action to the receiver Guitar.play().")));
             invoker.playInstrument();
         }
-        return "Al convertir peticiones en objetos, Command facilita encolar, registrar o deshacer operaciones.";
+        return tr(en,
+                "Al convertir peticiones en objetos, Command facilita encolar, registrar o deshacer operaciones.",
+                "By turning requests into objects, Command makes it easy to queue, log, or undo operations.");
     }
 
-    private String runInterpreter(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runInterpreter(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         double guitarPrice = asDouble(in.get("guitarPrice"), 2_357_500.22, 0.0, 50_000_000.0);
         double ampPrice = asDouble(in.get("ampPrice"), 582_300.50, 0.0, 50_000_000.0);
 
         InstrumentContext context = new InstrumentContext();
         context.setVariable("price_guitar", guitarPrice);
         context.setVariable("price_amplifier", ampPrice);
-        steps.add(new ExecutionStep(1, "InstrumentContext", "Cargar variables", "price_guitar=" + NumFormat.priceFormat(guitarPrice) + ", price_amplifier=" + NumFormat.priceFormat(ampPrice) + "."));
+        steps.add(new ExecutionStep(1, "InstrumentContext", tr(en, "Cargar variables", "Load variables"),
+                "price_guitar=" + NumFormat.priceFormat(guitarPrice) + ", price_amplifier=" + NumFormat.priceFormat(ampPrice) + "."));
 
         InstrumentExpression expr = new AddExpression(
                 new VariableExpression("price_guitar"),
@@ -408,11 +520,15 @@ public class PatternExecutionService {
         );
         double total = expr.interpret(context);
         System.out.println("Total Price: ".concat(NumFormat.priceFormat(total)));
-        steps.add(new ExecutionStep(2, "AddExpression", "interpret(context)", "Evalúa el árbol sintáctico (VariableExpression + VariableExpression) = " + NumFormat.priceFormat(total) + "."));
-        return "Interpreter transforma reglas simples en un árbol de expresiones evaluable contra un contexto dinámico.";
+        steps.add(new ExecutionStep(2, "AddExpression", "interpret(context)", tr(en,
+                "Evalúa el árbol sintáctico (VariableExpression + VariableExpression) = " + NumFormat.priceFormat(total) + ".",
+                "Evaluates the syntax tree (VariableExpression + VariableExpression) = " + NumFormat.priceFormat(total) + ".")));
+        return tr(en,
+                "Interpreter transforma reglas simples en un árbol de expresiones evaluable contra un contexto dinámico.",
+                "Interpreter turns simple rules into an expression tree evaluated against a dynamic context.");
     }
 
-    private String runIterator(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runIterator(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String custom = sanitizeText(in.get("extraInstrument"), "Saxophone", 30);
         InstrumentList list = new InstrumentList();
         list.addInstrument("Guitar");
@@ -421,21 +537,27 @@ public class PatternExecutionService {
         if (!custom.isBlank()) {
             list.addInstrument(custom);
         }
-        steps.add(new ExecutionStep(1, "InstrumentList", "createIterator()", "Expone InstrumentIterator sin revelar el ArrayList interno."));
+        steps.add(new ExecutionStep(1, "InstrumentList", "createIterator()", tr(en,
+                "Expone InstrumentIterator sin revelar el ArrayList interno.",
+                "Exposes InstrumentIterator without revealing the internal ArrayList.")));
         InstrumentIterator iterator = list.createIterator();
         int idx = 1;
         while (iterator.hasNext()) {
             String value = iterator.next();
             System.out.println("Instrument: " + value);
-            steps.add(new ExecutionStep(idx + 1, "InstrumentListIterator", "next() #" + idx, "Entrega el elemento '" + value + "'."));
+            steps.add(new ExecutionStep(idx + 1, "InstrumentListIterator", "next() #" + idx, tr(en,
+                    "Entrega el elemento '" + value + "'.",
+                    "Returns element '" + value + "'.")));
             idx++;
         }
-        return "Iterator encapsula el cursor de recorrido para cambiar la estructura interna sin romper al cliente.";
+        return tr(en,
+                "Iterator encapsula el cursor de recorrido para cambiar la estructura interna sin romper al cliente.",
+                "Iterator encapsulates the traversal cursor so the internal structure can change without breaking clients.");
     }
 
-    private String runMediator(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runMediator(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String sender = sanitizeText(in.get("sender"), "guitar", 20);
-        String message = sanitizeText(in.get("message"), "¡Empecemos el ensayo!", 80);
+        String message = sanitizeText(in.get("message"), tr(en, "¡Empecemos el ensayo!", "Let's start the rehearsal!"), 80);
 
         MusicBand band = new MusicBand();
         GuitarPlayer guitarPlayer = new GuitarPlayer(band);
@@ -443,21 +565,29 @@ public class PatternExecutionService {
         band.addInstrumentPlayer(guitarPlayer);
         band.addInstrumentPlayer(pianoPlayer);
 
-        steps.add(new ExecutionStep(1, "MusicBand (Mediator)", "Registrar colegas", "GuitarPlayer y PianoPlayer solo conocen al mediador."));
+        steps.add(new ExecutionStep(1, "MusicBand (Mediator)", tr(en, "Registrar colegas", "Register colleagues"), tr(en,
+                "GuitarPlayer y PianoPlayer solo conocen al mediador.",
+                "GuitarPlayer and PianoPlayer only know the mediator.")));
         if ("piano".equals(sender)) {
             pianoPlayer.sendMessage(message);
-            steps.add(new ExecutionStep(2, "PianoPlayer", "sendMessage", "El mediador reenvía el aviso exclusivamente a GuitarPlayer."));
+            steps.add(new ExecutionStep(2, "PianoPlayer", "sendMessage", tr(en,
+                    "El mediador reenvía el aviso exclusivamente a GuitarPlayer.",
+                    "The mediator forwards the message exclusively to GuitarPlayer.")));
         } else {
             guitarPlayer.sendMessage(message);
-            steps.add(new ExecutionStep(2, "GuitarPlayer", "sendMessage", "El mediador reenvía el aviso exclusivamente a PianoPlayer."));
+            steps.add(new ExecutionStep(2, "GuitarPlayer", "sendMessage", tr(en,
+                    "El mediador reenvía el aviso exclusivamente a PianoPlayer.",
+                    "The mediator forwards the message exclusively to PianoPlayer.")));
         }
         band.playMusic();
-        return "Mediator elimina las dependencias cruzadas muchos-a-muchos centralizando la coordinación en MusicBand.";
+        return tr(en,
+                "Mediator elimina las dependencias cruzadas muchos-a-muchos centralizando la coordinación en MusicBand.",
+                "Mediator eliminates tangled many-to-many dependencies by centralizing coordination in MusicBand.");
     }
 
-    private String runMemento(Map<String, Object> in, List<ExecutionStep> steps) {
-        String initial = sanitizeText(in.get("initialState"), "Versión 1 - Acordes en Do", 60);
-        String edited = sanitizeText(in.get("modifiedState"), "Versión 2 - Cambio experimental", 60);
+    private String runMemento(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
+        String initial = sanitizeText(in.get("initialState"), tr(en, "Versión 1 - Acordes en Do", "Version 1 - C Major chords"), 60);
+        String edited = sanitizeText(in.get("modifiedState"), tr(en, "Versión 2 - Cambio experimental", "Version 2 - Experimental edit"), 60);
         boolean restore = asBoolean(in.get("restore"), true);
 
         Originator originator = new Originator();
@@ -465,22 +595,30 @@ public class PatternExecutionService {
 
         originator.setState(initial);
         caretaker.saveMemento(originator.saveStateToMemento());
-        steps.add(new ExecutionStep(1, "Originator -> Caretaker", "saveMemento()", "Se guarda el checkpoint: '" + initial + "'."));
+        steps.add(new ExecutionStep(1, "Originator -> Caretaker", "saveMemento()", tr(en,
+                "Se guarda el checkpoint: '" + initial + "'.",
+                "Saves checkpoint: '" + initial + "'.")));
 
         originator.setState(edited);
-        steps.add(new ExecutionStep(2, "Originator", "setState()", "El estado cambia temporalmente a: '" + edited + "'."));
+        steps.add(new ExecutionStep(2, "Originator", "setState()", tr(en,
+                "El estado cambia temporalmente a: '" + edited + "'.",
+                "State temporarily changes to: '" + edited + "'.")));
 
         if (restore) {
             originator.restoreStateFromMemento(caretaker.retrieveMemento());
-            steps.add(new ExecutionStep(3, "Originator", "restoreStateFromMemento()", "Se recupera el snapshot sin exponer campos privados."));
+            steps.add(new ExecutionStep(3, "Originator", "restoreStateFromMemento()", tr(en,
+                    "Se recupera el snapshot sin exponer campos privados.",
+                    "Restores the snapshot without exposing private fields.")));
         }
-        System.out.println("Estado actual: " + originator.getState());
-        return "Memento habilita funciones de deshacer/checkpoints manteniendo encapsulado el estado interno.";
+        System.out.println(tr(en, "Estado actual: ", "Current state: ") + originator.getState());
+        return tr(en,
+                "Memento habilita funciones de deshacer/checkpoints manteniendo encapsulado el estado interno.",
+                "Memento enables undo and checkpoints while keeping internal state encapsulated.");
     }
 
-    private String runObserver(Map<String, Object> in, List<ExecutionStep> steps) {
-        String firstMsg = sanitizeText(in.get("firstMessage"), "Nuevo ensayo programado", 70);
-        String secondMsg = sanitizeText(in.get("secondMessage"), "Cambio de repertorio", 70);
+    private String runObserver(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
+        String firstMsg = sanitizeText(in.get("firstMessage"), tr(en, "Nuevo ensayo programado", "New rehearsal scheduled"), 70);
+        String secondMsg = sanitizeText(in.get("secondMessage"), tr(en, "Cambio de repertorio", "Setlist updated"), 70);
         boolean unsubscribeB = asBoolean(in.get("unsubscribeB"), true);
 
         Subject subject = new Subject();
@@ -488,33 +626,50 @@ public class PatternExecutionService {
         Observers observerB = new ConcreteObserversB();
         subject.addObservers(observerA);
         subject.addObservers(observerB);
-        steps.add(new ExecutionStep(1, "Subject", "Suscribir A y B", "Ambos observadores quedan registrados en la lista de notificaciones."));
+        steps.add(new ExecutionStep(1, "Subject", tr(en, "Suscribir A y B", "Subscribe A and B"), tr(en,
+                "Ambos observadores quedan registrados en la lista de notificaciones.",
+                "Both observers are registered in the notification list.")));
 
         subject.setMessage(firstMsg);
-        steps.add(new ExecutionStep(2, "Subject", "setMessage() #1", "Notifica automáticamente a todos los suscriptores activos (A y B)."));
+        steps.add(new ExecutionStep(2, "Subject", "setMessage() #1", tr(en,
+                "Notifica automáticamente a todos los suscriptores activos (A y B).",
+                "Automatically notifies all active subscribers (A and B).")));
 
         if (unsubscribeB) {
             subject.removeObservers(observerB);
-            steps.add(new ExecutionStep(3, "Subject", "removeObservers(B)", "El Observador B se da de baja."));
+            steps.add(new ExecutionStep(3, "Subject", "removeObservers(B)", tr(en,
+                    "El Observador B se da de baja.",
+                    "Observer B unsubscribes.")));
         }
         subject.setMessage(secondMsg);
-        steps.add(new ExecutionStep(steps.size() + 1, "Subject", "setMessage() #2", unsubscribeB ? "Solo el Observador A recibe la actualización." : "Ambos observadores reciben la actualización."));
-        return "Observer desacopla al emisor de sus suscriptores, permitiendo añadir o quitar oyentes en tiempo real.";
+        steps.add(new ExecutionStep(steps.size() + 1, "Subject", "setMessage() #2",
+                unsubscribeB
+                        ? tr(en, "Solo el Observador A recibe la actualización.", "Only Observer A receives the update.")
+                        : tr(en, "Ambos observadores reciben la actualización.", "Both observers receive the update.")));
+        return tr(en,
+                "Observer desacopla al emisor de sus suscriptores, permitiendo añadir o quitar oyentes en tiempo real.",
+                "Observer decouples publishers from subscribers, allowing listeners to attach or detach at runtime.");
     }
 
-    private String runState(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runState(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         int transitions = asInt(in.get("transitions"), 3, 1, 6);
         ContextState context = new ContextState();
-        steps.add(new ExecutionStep(1, "ContextState", "Estado inicial", "Inicia en ConcreteStateA."));
+        steps.add(new ExecutionStep(1, "ContextState", tr(en, "Estado inicial", "Initial state"), tr(en,
+                "Inicia en ConcreteStateA.",
+                "Starts in ConcreteStateA.")));
         for (int i = 1; i <= transitions; i++) {
             context.doAction();
             String nextState = (i % 2 == 1) ? "ConcreteStateB" : "ConcreteStateA";
-            steps.add(new ExecutionStep(i + 1, "ContextState", "doAction() #" + i, "Ejecuta el estado actual y transiciona a " + nextState + "."));
+            steps.add(new ExecutionStep(i + 1, "ContextState", "doAction() #" + i, tr(en,
+                    "Ejecuta el estado actual y transiciona a " + nextState + ".",
+                    "Executes the current state and transitions to " + nextState + ".")));
         }
-        return "State reemplaza grandes bloques if/switch por objetos que encapsulan comportamiento y transiciones.";
+        return tr(en,
+                "State reemplaza grandes bloques if/switch por objetos que encapsulan comportamiento y transiciones.",
+                "State replaces large if/switch blocks with objects encapsulating behavior and transitions.");
     }
 
-    private String runStrategy(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runStrategy(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String op = sanitizeText(in.get("operation"), "add", 20);
         int a = asInt(in.get("operandA"), 8, -10_000, 10_000);
         int b = asInt(in.get("operandB"), 3, -10_000, 10_000);
@@ -522,21 +677,31 @@ public class PatternExecutionService {
         Context context = new Context();
         if ("subtract".equals(op)) {
             context.setStrategy(new ConcreteStrategySubtract());
-            steps.add(new ExecutionStep(1, "Context", "setStrategy(ConcreteStrategySubtract)", "Se inyecta el algoritmo de resta."));
+            steps.add(new ExecutionStep(1, "Context", "setStrategy(ConcreteStrategySubtract)", tr(en,
+                    "Se inyecta el algoritmo de resta.",
+                    "Injects the subtraction algorithm.")));
         } else {
             context.setStrategy(new ConcreteStrategyAdd());
-            steps.add(new ExecutionStep(1, "Context", "setStrategy(ConcreteStrategyAdd)", "Se inyecta el algoritmo de suma."));
+            steps.add(new ExecutionStep(1, "Context", "setStrategy(ConcreteStrategyAdd)", tr(en,
+                    "Se inyecta el algoritmo de suma.",
+                    "Injects the addition algorithm.")));
         }
         context.executeStrategy(a, b);
-        steps.add(new ExecutionStep(2, "Context", "executeStrategy(" + a + ", " + b + ")", "Delega el cálculo a la estrategia activa sin modificar Context."));
-        return "Strategy permite intercambiar algoritmos en tiempo de ejecución manteniendo el código cliente intacto.";
+        steps.add(new ExecutionStep(2, "Context", "executeStrategy(" + a + ", " + b + ")", tr(en,
+                "Delega el cálculo a la estrategia activa sin modificar Context.",
+                "Delegates computation to the active strategy without modifying Context.")));
+        return tr(en,
+                "Strategy permite intercambiar algoritmos en tiempo de ejecución manteniendo el código cliente intacto.",
+                "Strategy lets you swap algorithms at runtime while leaving client code unchanged.");
     }
 
-    private String runTemplateMethod(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runTemplateMethod(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String variant = sanitizeText(in.get("variant"), "both", 20);
         if ("classA".equals(variant) || "both".equals(variant)) {
             AbstractClass a = new ConcreteClassA();
-            steps.add(new ExecutionStep(1, "ConcreteClassA", "templateMethod()", "Ejecuta paso común, operación específica A y sobrescribe hook()."));
+            steps.add(new ExecutionStep(1, "ConcreteClassA", "templateMethod()", tr(en,
+                    "Ejecuta paso común, operación específica A y sobrescribe hook().",
+                    "Runs the common step, specific operation A, and overrides hook().")));
             a.templateMethod();
         }
         if ("both".equals(variant)) {
@@ -544,26 +709,36 @@ public class PatternExecutionService {
         }
         if ("classB".equals(variant) || "both".equals(variant)) {
             AbstractClass b = new ConcreteClassB();
-            steps.add(new ExecutionStep(steps.size() + 1, "ConcreteClassB", "templateMethod()", "Ejecuta paso común, operación específica B y conserva el hook por defecto."));
+            steps.add(new ExecutionStep(steps.size() + 1, "ConcreteClassB", "templateMethod()", tr(en,
+                    "Ejecuta paso común, operación específica B y conserva el hook por defecto.",
+                    "Runs the common step, specific operation B, and keeps the default hook.")));
             b.templateMethod();
         }
-        return "Template Method garantiza el esqueleto del algoritmo en la clase base mientras las subclases personalizan pasos puntuales.";
+        return tr(en,
+                "Template Method garantiza el esqueleto del algoritmo en la clase base mientras las subclases personalizan pasos puntuales.",
+                "Template Method locks down the algorithm skeleton in the base class while subclasses customize individual steps.");
     }
 
-    private String runVisitor(Map<String, Object> in, List<ExecutionStep> steps) {
+    private String runVisitor(Map<String, Object> in, List<ExecutionStep> steps, boolean en) {
         String target = sanitizeText(in.get("target"), "both", 20);
         Visitor visitor = new ConcreteVisitor();
         if ("elementA".equals(target) || "both".equals(target)) {
             Element a = new ConcreteElementA();
-            steps.add(new ExecutionStep(1, "ConcreteElementA", "accept(ConcreteVisitor)", "Doble despacho: el elemento llama visitor.visit(this)."));
+            steps.add(new ExecutionStep(1, "ConcreteElementA", "accept(ConcreteVisitor)", tr(en,
+                    "Doble despacho: el elemento llama visitor.visit(this).",
+                    "Double dispatch: the element calls visitor.visit(this).")));
             a.accept(visitor);
         }
         if ("elementB".equals(target) || "both".equals(target)) {
             Element b = new ConcreteElementB();
-            steps.add(new ExecutionStep(steps.size() + 1, "ConcreteElementB", "accept(ConcreteVisitor)", "Permite añadir nuevas operaciones sin editar ConcreteElementB."));
+            steps.add(new ExecutionStep(steps.size() + 1, "ConcreteElementB", "accept(ConcreteVisitor)", tr(en,
+                    "Permite añadir nuevas operaciones sin editar ConcreteElementB.",
+                    "Lets you add new operations without editing ConcreteElementB.")));
             b.accept(visitor);
         }
-        return "Visitor facilita añadir operaciones nuevas sobre una jerarquía estable de elementos mediante doble despacho.";
+        return tr(en,
+                "Visitor facilita añadir operaciones nuevas sobre una jerarquía estable de elementos mediante doble despacho.",
+                "Visitor makes it easy to add new operations over a stable hierarchy of elements via double dispatch.");
     }
 
     private String sanitizeText(Object value, String fallback, int maxLen) {

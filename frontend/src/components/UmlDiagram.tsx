@@ -1,6 +1,8 @@
+import { useI18n } from '../context/I18nContext';
 import type { UmlSpec } from '../types';
 
 export function UmlDiagram({ spec, patternName }: { spec: UmlSpec; patternName: string }) {
+  const { t } = useI18n();
   const count = spec.nodes.length;
   const cols = count <= 2 ? count : count === 3 ? 3 : count === 4 ? 2 : 3;
   const rows = Math.ceil(count / cols);
@@ -34,7 +36,7 @@ export function UmlDiagram({ spec, patternName }: { spec: UmlSpec; patternName: 
       <div className="overflow-x-auto">
         <svg
           role="img"
-          aria-label={`Diagrama UML simplificado del patrón ${patternName}: ${spec.caption}`}
+          aria-label={t.uml.ariaLabel(patternName, spec.caption)}
           viewBox={`0 0 ${totalW} ${totalH}`}
           className="w-full h-auto min-w-[520px]"
         >

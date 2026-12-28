@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, FileCode2 } from 'lucide-react';
+import { useI18n } from '../context/I18nContext';
 import type { SourceFileView } from '../types';
 
 const JAVA_KEYWORDS = new Set([
@@ -62,6 +63,7 @@ function renderHighlightedLine(line: string, lineIndex: number) {
 }
 
 export function CodeExplorer({ files }: { files: SourceFileView[] }) {
+  const { t } = useI18n();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [copied, setCopied] = useState(false);
 
@@ -76,7 +78,7 @@ export function CodeExplorer({ files }: { files: SourceFileView[] }) {
   if (!current) {
     return (
       <p className="text-sm" style={{ color: 'var(--muted)' }}>
-        No hay archivos fuente disponibles para este patrón.
+        {t.code.empty}
       </p>
     );
   }
@@ -93,7 +95,7 @@ export function CodeExplorer({ files }: { files: SourceFileView[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Clases Java del patrón">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t.code.tablistAria}>
         {files.map((file, idx) => {
           const active = idx === safeIndex;
           return (
@@ -130,7 +132,7 @@ export function CodeExplorer({ files }: { files: SourceFileView[] }) {
             style={{ background: '#212a34', color: '#e6edf3' }}
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-            {copied ? 'Copiado' : 'Copiar'}
+            {copied ? t.code.copied : t.code.copy}
           </button>
         </div>
         <pre className="p-4 overflow-x-auto text-xs sm:text-[13px] leading-6 font-mono-code m-0">
@@ -153,7 +155,7 @@ export function CodeExplorer({ files }: { files: SourceFileView[] }) {
         </pre>
       </div>
       <div className="visually-hidden" aria-live="polite">
-        {copied ? 'Código copiado al portapapeles.' : ''}
+        {copied ? t.code.copiedAnnouncement : ''}
       </div>
     </div>
   );

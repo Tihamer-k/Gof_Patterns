@@ -1,6 +1,10 @@
 package tkode.app.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
+import tkode.app.config.LocaleSupport;
 import tkode.app.domain.PatternCategory;
 import tkode.app.domain.PatternDetailView.PublicQuizQuestion;
 import tkode.app.domain.PatternDetailView.QuizEvaluation;
@@ -8,10 +12,14 @@ import tkode.app.domain.PatternDetailView.QuizFeedback;
 import tkode.app.domain.PatternDetailView.QuizQuestion;
 import tkode.app.web.QuizController.QuizAnswer;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static tkode.app.domain.PatternCategory.BEHAVIORAL;
@@ -21,40 +29,54 @@ import static tkode.app.domain.PatternCategory.STRUCTURAL;
 @Service
 public class QuizService {
 
-    private final List<QuizQuestion> questions;
-    private final Map<String, QuizQuestion> byId;
+    private final List<QuizQuestion> questionsEs;
+    private final Map<String, QuizQuestion> byIdEs;
+    private final List<QuizQuestion> questionsEn;
+    private final Map<String, QuizQuestion> byIdEn;
 
     public QuizService() {
-        this.questions = buildQuestions();
-        Map<String, QuizQuestion> index = new LinkedHashMap<>();
-        for (QuizQuestion q : questions) {
-            index.put(q.id(), q);
+        this.questionsEs = buildQuestions();
+        Map<String, QuizQuestion> indexEs = new LinkedHashMap<>();
+        for (QuizQuestion q : questionsEs) {
+            indexEs.put(q.id(), q);
         }
-        this.byId = Collections.unmodifiableMap(index);
+        this.byIdEs = Collections.unmodifiableMap(indexEs);
+
+        this.questionsEn = buildEnglishQuestions(this.questionsEs);
+        Map<String, QuizQuestion> indexEn = new LinkedHashMap<>();
+        for (QuizQuestion q : questionsEn) {
+            indexEn.put(q.id(), q);
+        }
+        this.byIdEn = Collections.unmodifiableMap(indexEn);
     }
 
     public List<PublicQuizQuestion> getQuestions(String mode, String patternId, int limit) {
+        return getQuestions(mode, patternId, limit, LocaleSupport.DEFAULT_LOCALE);
+    }
+
+    public List<PublicQuizQuestion> getQuestions(String mode, String patternId, int limit, Locale locale) {
+        List<QuizQuestion> activeQuestions = LocaleSupport.isEnglish(locale) ? questionsEn : questionsEs;
         List<QuizQuestion> filtered = new ArrayList<>();
-        String normalizedMode = mode == null ? "quick" : mode.trim().toLowerCase();
+        String normalizedMode = mode == null ? "quick" : mode.trim().toLowerCase(Locale.ROOT);
 
         switch (normalizedMode) {
             case "pattern" -> {
                 if (patternId != null && !patternId.isBlank()) {
-                    for (QuizQuestion q : questions) {
+                    for (QuizQuestion q : activeQuestions) {
                         if (q.patternId().equalsIgnoreCase(patternId.trim())) {
                             filtered.add(q);
                         }
                     }
                 }
             }
-            case "creational" -> filtered.addAll(filterByCategory(CREATIONAL));
-            case "structural" -> filtered.addAll(filterByCategory(STRUCTURAL));
-            case "behavioral" -> filtered.addAll(filterByCategory(BEHAVIORAL));
-            default -> filtered.addAll(questions);
+            case "creational" -> filtered.addAll(filterByCategory(activeQuestions, CREATIONAL));
+            case "structural" -> filtered.addAll(filterByCategory(activeQuestions, STRUCTURAL));
+            case "behavioral" -> filtered.addAll(filterByCategory(activeQuestions, BEHAVIORAL));
+            default -> filtered.addAll(activeQuestions);
         }
 
         if (filtered.isEmpty()) {
-            filtered.addAll(questions);
+            filtered.addAll(activeQuestions);
         }
         if ("quick".equals(normalizedMode)) {
             Collections.shuffle(filtered);
@@ -64,13 +86,22 @@ public class QuizService {
     }
 
     public QuizEvaluation evaluate(List<QuizAnswer> answers) {
+        return evaluate(answers, LocaleSupport.DEFAULT_LOCALE);
+    }
+
+    public QuizEvaluation evaluate(List<QuizAnswer> answers, Locale locale) {
+        Map<String, QuizQuestion> activeIndex = LocaleSupport.isEnglish(locale) ? byIdEn : byIdEs;
         List<QuizFeedback> feedback = new ArrayList<>();
         int score = 0;
 
         for (QuizAnswer answer : answers) {
-            QuizQuestion question = byId.get(answer.questionId());
+            QuizQuestion question = activeIndex.get(answer.questionId());
             if (question == null) {
-                throw new IllegalArgumentException("Pregunta desconocida: " + answer.questionId());
+                throw new IllegalArgumentException(LocaleSupport.tr(
+                        locale,
+                        "Pregunta desconocida: " + answer.questionId(),
+                        "Unknown question: " + answer.questionId()
+                ));
             }
             boolean correct = answer.selectedIndex() == question.correctIndex();
             if (correct) {
@@ -92,8 +123,37 @@ public class QuizService {
         return new QuizEvaluation(score, total, percentage, feedback);
     }
 
-    private List<QuizQuestion> filterByCategory(PatternCategory category) {
-        return questions.stream().filter(q -> q.category() == category).toList();
+    private List<QuizQuestion> filterByCategory(List<QuizQuestion> source, PatternCategory category) {
+        return source.stream().filter(q -> q.category() == category).toList();
+    }
+
+    private List<QuizQuestion> buildEnglishQuestions(List<QuizQuestion> base) {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode root;
+        try (InputStream is = new ClassPathResource("i18n/quizzes-en.json").getInputStream()) {
+            root = mapper.readTree(is);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed to load i18n/quizzes-en.json", ex);
+        }
+        List<QuizQuestion> translated = new ArrayList<>(base.size());
+        for (QuizQuestion q : base) {
+            JsonNode node = root.get(q.id());
+            if (node == null) {
+                throw new IllegalStateException("Missing English quiz translation for: " + q.id());
+            }
+            translated.add(new QuizQuestion(
+                    q.id(),
+                    q.patternId(),
+                    q.patternName(),
+                    q.category(),
+                    node.path("scenario").asText(q.scenario()),
+                    node.path("question").asText(q.question()),
+                    q.options(),
+                    q.correctIndex(),
+                    node.path("explanation").asText(q.explanation())
+            ));
+        }
+        return translated;
     }
 
     private List<QuizQuestion> buildQuestions() {

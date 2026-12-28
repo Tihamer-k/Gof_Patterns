@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Award, CheckCircle2, RotateCcw, Save, XCircle } from 'lucide-react';
 import { evaluateQuiz, fetchQuiz } from '../lib/api';
 import { useAuthData } from '../context/AuthDataContext';
+import { useI18n } from '../context/I18nContext';
 import type { PublicQuizQuestion, QuizEvaluation, QuizMode } from '../types';
 
 export function PracticeView({
@@ -12,6 +13,7 @@ export function PracticeView({
   onSelectPattern: (id: string) => void;
 }) {
   const { saveQuizAttempt } = useAuthData();
+  const { locale, t } = useI18n();
   const [mode, setMode] = useState<QuizMode>(initialPatternId ? 'pattern' : 'quick');
   const [patternId, setPatternId] = useState<string>(initialPatternId ?? '');
   const [questions, setQuestions] = useState<PublicQuizQuestion[]>([]);
@@ -23,37 +25,40 @@ export function PracticeView({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadQuiz = async (nextMode: QuizMode, nextPatternId?: string) => {
-    setLoading(true);
-    setError(null);
-    setEvaluation(null);
-    setAnswers({});
-    setSaved(false);
-    try {
-      const limit = nextMode === 'quick' ? 5 : nextMode === 'pattern' ? 1 : 7;
-      const list = await fetchQuiz(nextMode, limit, nextPatternId);
-      setQuestions(list);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No fue posible cargar el cuestionario.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadQuiz = useCallback(
+    async (nextMode: QuizMode, nextPatternId?: string) => {
+      setLoading(true);
+      setError(null);
+      setEvaluation(null);
+      setAnswers({});
+      setSaved(false);
+      try {
+        const limit = nextMode === 'quick' ? 5 : nextMode === 'pattern' ? 1 : 7;
+        const list = await fetchQuiz(nextMode, limit, nextPatternId, locale);
+        setQuestions(list);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t.practice.loadError);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [locale, t.practice.loadError]
+  );
 
   useEffect(() => {
     if (initialPatternId) {
       setMode('pattern');
       setPatternId(initialPatternId);
-      loadQuiz('pattern', initialPatternId);
+      void loadQuiz('pattern', initialPatternId);
     } else {
-      loadQuiz('quick');
+      void loadQuiz('quick');
     }
-  }, [initialPatternId]);
+  }, [initialPatternId, loadQuiz]);
 
   const handleModeChange = (nextMode: QuizMode) => {
     setMode(nextMode);
     setPatternId('');
-    loadQuiz(nextMode);
+    void loadQuiz(nextMode);
   };
 
   const allAnswered = questions.length > 0 && questions.every((q) => answers[q.id] !== undefined);
@@ -67,10 +72,10 @@ export function PracticeView({
         questionId: q.id,
         selectedIndex: answers[q.id],
       }));
-      const result = await evaluateQuiz(payload);
+      const result = await evaluateQuiz(payload, locale);
       setEvaluation(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo calificar el intento.');
+      setError(err instanceof Error ? err.message : t.practice.evaluateError);
     } finally {
       setSubmitting(false);
     }
@@ -96,20 +101,20 @@ export function PracticeView({
   };
 
   const modes: Array<{ value: QuizMode; label: string }> = [
-    { value: 'quick', label: 'Reto rápido (5)' },
-    { value: 'creational', label: 'Creacionales' },
-    { value: 'structural', label: 'Estructurales' },
-    { value: 'behavioral', label: 'Comportamiento' },
+    { value: 'quick', label: t.practice.modes.quick },
+    { value: 'creational', label: t.practice.modes.creational },
+    { value: 'structural', label: t.practice.modes.structural },
+    { value: 'behavioral', label: t.practice.modes.behavioral },
   ];
 
   return (
     <div className="space-y-6">
       <div className="space-y-2 max-w-2xl">
         <h1 id="main-heading" tabIndex={-1} className="font-display font-semibold section-title outline-none">
-          Práctica con escenarios reales
+          {t.practice.title}
         </h1>
         <p className="text-sm sm:text-base" style={{ color: 'var(--muted)' }}>
-          Identifica qué patrón resuelve mejor cada problema y recibe una explicación inmediata al calificar.
+          {t.practice.subtitle}
         </p>
       </div>
 
@@ -156,10 +161,10 @@ export function PracticeView({
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-semibold">
-                    {evaluation.score} / {evaluation.totalQuestions} correctas ({evaluation.percentage}%)
+                    {t.practice.scoreSummary(evaluation.score, evaluation.totalQuestions, evaluation.percentage)}
                   </h2>
                   <p className="text-sm" style={{ color: 'var(--muted)' }}>
-                    Revisa abajo la retroalimentación de cada escenario.
+                    {t.practice.scoreSubtitle}
                   </p>
                 </div>
               </div>
@@ -172,16 +177,16 @@ export function PracticeView({
                   style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
                 >
                   <Save className="w-4 h-4" aria-hidden="true" />
-                  {saved ? 'Puntaje guardado' : saving ? 'Guardando…' : 'Guardar puntaje'}
+                  {saved ? t.practice.scoreSaved : saving ? t.practice.savingScore : t.practice.saveScore}
                 </button>
                 <button
                   type="button"
-                  onClick={() => loadQuiz(mode, patternId)}
+                  onClick={() => void loadQuiz(mode, patternId)}
                   className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold border cursor-pointer"
                   style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                  Nuevo reto
+                  {t.practice.newChallenge}
                 </button>
               </div>
             </section>
@@ -191,10 +196,10 @@ export function PracticeView({
             const fb = evaluation?.feedback.find((f) => f.questionId === q.id);
             return (
               <fieldset key={q.id} className="card-surface rounded-2xl p-5 space-y-4 border">
-                <legend className="visually-hidden">Pregunta {idx + 1}</legend>
+                <legend className="visually-hidden">{t.practice.questionLegend(idx + 1)}</legend>
                 <div className="space-y-2">
                   <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-                    Escenario {idx + 1} de {questions.length}
+                    {t.practice.scenarioProgress(idx + 1, questions.length)}
                   </span>
                   <p className="text-sm sm:text-base leading-relaxed">{q.scenario}</p>
                   <p className="text-sm font-semibold">{q.question}</p>
@@ -244,7 +249,7 @@ export function PracticeView({
                       ) : (
                         <XCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--danger)' }} aria-hidden="true" />
                       )}
-                      {fb.correct ? 'Correcto' : `Respuesta correcta: ${q.options[fb.correctIndex]}`}
+                      {fb.correct ? t.practice.correct : t.practice.correctAnswerWas(q.options[fb.correctIndex])}
                     </p>
                     <p style={{ color: 'var(--muted)' }}>{fb.explanation}</p>
                     <button
@@ -253,7 +258,7 @@ export function PracticeView({
                       className="text-xs font-semibold underline cursor-pointer"
                       style={{ color: 'var(--accent)' }}
                     >
-                      Repasar {fb.patternName}
+                      {t.practice.reviewPattern(fb.patternName)}
                     </button>
                   </div>
                 )}
@@ -270,7 +275,7 @@ export function PracticeView({
                 className="rounded-xl px-6 py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
                 style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
               >
-                {submitting ? 'Calificando…' : 'Calificar respuestas'}
+                {submitting ? t.practice.grading : t.practice.gradeAnswers}
               </button>
             </div>
           )}

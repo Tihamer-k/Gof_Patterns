@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, Search, Star } from 'lucide-react';
 import { useAuthData } from '../context/AuthDataContext';
+import { useI18n } from '../context/I18nContext';
 import type { PatternCategory, PatternMetadata } from '../types';
 
 type CategoryFilter = 'ALL' | PatternCategory;
@@ -26,6 +27,7 @@ export function CatalogView({
   onOpenPractice: () => void;
 }) {
   const { user, progressByPattern } = useAuthData();
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
@@ -56,10 +58,10 @@ export function CatalogView({
   }, [patterns, category, statusFilter, query, progressByPattern]);
 
   const categoryTabs: Array<{ value: CategoryFilter; label: string; count: number }> = [
-    { value: 'ALL', label: 'Todos', count: patterns.length },
-    { value: 'CREATIONAL', label: 'Creacionales', count: patterns.filter((p) => p.category === 'CREATIONAL').length },
-    { value: 'STRUCTURAL', label: 'Estructurales', count: patterns.filter((p) => p.category === 'STRUCTURAL').length },
-    { value: 'BEHAVIORAL', label: 'Comportamiento', count: patterns.filter((p) => p.category === 'BEHAVIORAL').length },
+    { value: 'ALL', label: t.common.categories.ALL, count: patterns.length },
+    { value: 'CREATIONAL', label: t.common.categories.CREATIONAL, count: patterns.filter((p) => p.category === 'CREATIONAL').length },
+    { value: 'STRUCTURAL', label: t.common.categories.STRUCTURAL, count: patterns.filter((p) => p.category === 'STRUCTURAL').length },
+    { value: 'BEHAVIORAL', label: t.common.categories.BEHAVIORAL, count: patterns.filter((p) => p.category === 'BEHAVIORAL').length },
   ];
 
   return (
@@ -67,10 +69,10 @@ export function CatalogView({
       <section className="space-y-5 pt-2">
         <div className="max-w-3xl space-y-3">
           <h1 id="main-heading" tabIndex={-1} className="font-display font-semibold hero-title outline-none">
-            Aprende los 23 patrones de diseño practicando en vivo.
+            {t.catalog.heroTitle}
           </h1>
           <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--muted)' }}>
-            Explora guías claras en español, diagramas UML interactivos, código fuente real y retos de escenario para dominar los patrones clásicos orientados a objetos.
+            {t.catalog.heroSubtitle}
           </p>
         </div>
 
@@ -81,7 +83,7 @@ export function CatalogView({
             className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold cursor-pointer"
             style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
           >
-            Abrir laboratorio de ejemplo
+            {t.catalog.openExampleLab}
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
@@ -90,7 +92,7 @@ export function CatalogView({
             className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold cursor-pointer border"
             style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
-            Probar cuestionario rápido
+            {t.catalog.tryQuickQuiz}
           </button>
           <a
             href="https://github.com/Tihamer-k"
@@ -107,20 +109,18 @@ export function CatalogView({
             >
               <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
             </svg>
-            GitHub · @Tihamer-k
+            {t.catalog.githubButton}
           </a>
         </div>
 
         {user && (
-          <div
-            className="card-surface rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4"
-          >
+          <div className="card-surface rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-0.5">
               <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-                Tu progreso actual
+                {t.catalog.progressEyebrow}
               </p>
               <p className="text-sm sm:text-base font-semibold">
-                {counts.mastered} de {patterns.length} dominados · {counts.inProgress} en estudio · {counts.favorites} favoritos
+                {t.catalog.progressSummary(counts.mastered, patterns.length, counts.inProgress, counts.favorites)}
               </p>
             </div>
             <div className="w-full sm:w-48 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--surface-alt)' }}>
@@ -138,7 +138,7 @@ export function CatalogView({
 
       <section className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-center gap-3 justify-between">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Categorías de patrones">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t.catalog.categoriesAria}>
             {categoryTabs.map((tab) => {
               const active = category === tab.value;
               return (
@@ -163,7 +163,7 @@ export function CatalogView({
 
           <div className="relative w-full md:w-72">
             <label htmlFor="catalog-search" className="visually-hidden">
-              Buscar patrones de diseño
+              {t.catalog.searchLabel}
             </label>
             <Search
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -175,7 +175,7 @@ export function CatalogView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar patrón o caso de uso…"
+              placeholder={t.catalog.searchPlaceholder}
               className="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm border"
               style={{
                 background: 'var(--surface)',
@@ -190,10 +190,10 @@ export function CatalogView({
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ['ALL', 'Todos'],
-                ['FAVORITES', 'Favoritos'],
-                ['MASTERED', 'Dominados'],
-                ['PENDING', 'Por completar'],
+                ['ALL', t.catalog.statusFilters.ALL],
+                ['FAVORITES', t.catalog.statusFilters.FAVORITES],
+                ['MASTERED', t.catalog.statusFilters.MASTERED],
+                ['PENDING', t.catalog.statusFilters.PENDING],
               ] as Array<[StatusFilter, string]>
             ).map(([key, label]) => {
               const active = statusFilter === key;
@@ -219,9 +219,9 @@ export function CatalogView({
 
         {filtered.length === 0 ? (
           <div className="card-surface rounded-2xl p-8 text-center space-y-2">
-            <h2 className="font-display text-xl font-semibold">Sin coincidencias</h2>
+            <h2 className="font-display text-xl font-semibold">{t.catalog.emptyTitle}</h2>
             <p className="text-sm" style={{ color: 'var(--muted)' }}>
-              Prueba con otro término de búsqueda o limpia los filtros activos.
+              {t.catalog.emptySubtitle}
             </p>
           </div>
         ) : (
@@ -247,21 +247,21 @@ export function CatalogView({
                           {prog?.favorite && (
                             <Star
                               className="w-4 h-4 fill-amber-500 text-amber-500"
-                              aria-label="Favorito"
+                              aria-label={t.common.favorite}
                             />
                           )}
                           {prog?.status === 'mastered' && (
                             <CheckCircle2
                               className="w-4 h-4"
                               style={{ color: 'var(--accent)' }}
-                              aria-label="Dominado"
+                              aria-label={t.common.mastered}
                             />
                           )}
                           {prog?.status === 'in_progress' && (
                             <Clock
                               className="w-4 h-4"
                               style={{ color: 'var(--amber)' }}
-                              aria-label="En estudio"
+                              aria-label={t.common.inProgress}
                             />
                           )}
                         </div>
@@ -277,9 +277,9 @@ export function CatalogView({
                     </div>
 
                     <div className="flex items-center justify-between pt-3 border-t text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
-                      <span style={{ color: 'var(--muted)' }}>Nivel {pattern.difficulty}</span>
+                      <span style={{ color: 'var(--muted)' }}>{t.common.level(pattern.difficulty)}</span>
                       <span className="inline-flex items-center gap-1" style={{ color: 'var(--accent)' }}>
-                        Explorar
+                        {t.catalog.explore}
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </span>
                     </div>

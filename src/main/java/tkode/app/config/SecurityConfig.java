@@ -46,11 +46,16 @@ public class SecurityConfig {
                         .anyRequest().permitAll()
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
+                    var locale = LocaleSupport.resolve(request, null);
                     ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                             HttpStatus.UNAUTHORIZED,
-                            "Debes iniciar sesión con tu cuenta de Google para acceder a este recurso."
+                            LocaleSupport.tr(
+                                    locale,
+                                    "Debes iniciar sesión con tu cuenta de Google para acceder a este recurso.",
+                                    "You must sign in with your Google account to access this resource."
+                            )
                     );
-                    problem.setTitle("Autenticación requerida");
+                    problem.setTitle(LocaleSupport.tr(locale, "Autenticación requerida", "Authentication required"));
                     problem.setType(URI.create("https://gof-patterns.dev/errors/unauthorized"));
                     problem.setInstance(URI.create(request.getRequestURI()));
                     response.setStatus(HttpStatus.UNAUTHORIZED.value());

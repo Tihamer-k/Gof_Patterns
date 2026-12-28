@@ -10,6 +10,15 @@
         if (saved === 'light' || saved === 'dark') {
           document.querySelector('meta[name="color-scheme"]').content = saved;
         }
+        var savedLang = localStorage.getItem('app-lang');
+        var lang = 'es';
+        if (savedLang === 'es' || savedLang === 'en') {
+          lang = savedLang;
+        } else {
+          var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'es'];
+          lang = String(langs[0] || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
+        }
+        document.documentElement.lang = lang;
       } catch (e) {}
     </script>
     <meta

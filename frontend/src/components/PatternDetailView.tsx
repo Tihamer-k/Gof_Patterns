@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { fetchPatternDetail } from '../lib/api';
 import { useAuthData } from '../context/AuthDataContext';
+import { useI18n } from '../context/I18nContext';
 import { UmlDiagram } from './UmlDiagram';
 import { InteractivePlayground } from './InteractivePlayground';
 import { CodeExplorer } from './CodeExplorer';
@@ -27,6 +28,7 @@ export function PatternDetailView({
   onPracticePattern: (id: string) => void;
 }) {
   const { progressByPattern, savePatternProgress } = useAuthData();
+  const { locale, t } = useI18n();
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,19 +40,22 @@ export function PatternDetailView({
   const [savedFeedback, setSavedFeedback] = useState(false);
 
   useEffect(() => {
+    setTab('guide');
+  }, [patternId]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
-    setTab('guide');
-    fetchPatternDetail(patternId)
+    fetchPatternDetail(patternId, locale)
       .then((data) => {
         if (!active) return;
         setDetail(data);
-        document.title = `${data.metadata.name} | Patrones GoF`;
+        document.title = t.titles.pattern(data.metadata.name);
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'No se pudo cargar el patrón.');
+        setError(err instanceof Error ? err.message : t.detail.openErrorFallback);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -58,7 +63,7 @@ export function PatternDetailView({
     return () => {
       active = false;
     };
-  }, [patternId]);
+  }, [patternId, locale, t]);
 
   useEffect(() => {
     setNoteDraft(progress?.notes ?? '');
@@ -98,9 +103,9 @@ export function PatternDetailView({
   if (error || !detail) {
     return (
       <div className="card-surface rounded-2xl p-6 space-y-4">
-        <h1 className="font-display text-2xl font-semibold">No pudimos abrir este patrón</h1>
+        <h1 className="font-display text-2xl font-semibold">{t.detail.openErrorTitle}</h1>
         <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          {error || 'El patrón solicitado no existe.'}
+          {error || t.detail.openErrorMissing}
         </p>
         <button
           type="button"
@@ -109,7 +114,7 @@ export function PatternDetailView({
           style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Volver al catálogo
+          {t.detail.backToCatalog}
         </button>
       </div>
     );
@@ -119,10 +124,10 @@ export function PatternDetailView({
   const currentStatus: MasteryStatus = progress?.status ?? 'not_started';
 
   const tabs: Array<{ id: DetailTab; label: string; icon: typeof BookOpen }> = [
-    { id: 'guide', label: 'Guía y UML', icon: BookOpen },
-    { id: 'lab', label: 'Laboratorio', icon: FlaskConical },
-    { id: 'code', label: 'Código fuente', icon: Code2 },
-    { id: 'notes', label: 'Notas y estado', icon: NotebookPen },
+    { id: 'guide', label: t.detail.tabs.guide, icon: BookOpen },
+    { id: 'lab', label: t.detail.tabs.lab, icon: FlaskConical },
+    { id: 'code', label: t.detail.tabs.code, icon: Code2 },
+    { id: 'notes', label: t.detail.tabs.notes, icon: NotebookPen },
   ];
 
   return (
@@ -135,7 +140,7 @@ export function PatternDetailView({
           style={{ color: 'var(--muted)' }}
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Catálogo
+          {t.detail.catalogBreadcrumb}
         </button>
 
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -151,7 +156,7 @@ export function PatternDetailView({
                 className="rounded-md px-2.5 py-1"
                 style={{ background: 'var(--surface-alt)', color: 'var(--muted)' }}
               >
-                Nivel {meta.difficulty}
+                {t.common.level(meta.difficulty)}
               </span>
             </div>
             <h1 id="main-heading" tabIndex={-1} className="font-display font-semibold section-title outline-none">
@@ -178,7 +183,7 @@ export function PatternDetailView({
                 className={`w-4 h-4 ${progress?.favorite ? 'fill-current' : ''}`}
                 aria-hidden="true"
               />
-              {progress?.favorite ? 'Favorito' : 'Guardar'}
+              {progress?.favorite ? t.detail.favoriteActive : t.detail.saveFavorite}
             </button>
             <button
               type="button"
@@ -186,7 +191,7 @@ export function PatternDetailView({
               className="rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer"
               style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
             >
-              Practicar este patrón
+              {t.detail.practicePattern}
             </button>
           </div>
         </div>
@@ -195,7 +200,7 @@ export function PatternDetailView({
       <div
         className="flex gap-2 overflow-x-auto pb-1 border-b"
         role="tablist"
-        aria-label="Secciones del patrón"
+        aria-label={t.detail.sectionsAria}
         style={{ borderColor: 'var(--border)' }}
       >
         {tabs.map(({ id, label, icon: Icon }) => {
@@ -226,13 +231,13 @@ export function PatternDetailView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <article className="card-surface rounded-2xl p-5 space-y-2">
-              <h2 className="font-display text-lg font-semibold">El problema</h2>
+              <h2 className="font-display text-lg font-semibold">{t.detail.problem}</h2>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {meta.problem}
               </p>
             </article>
             <article className="card-surface rounded-2xl p-5 space-y-2">
-              <h2 className="font-display text-lg font-semibold">La solución</h2>
+              <h2 className="font-display text-lg font-semibold">{t.detail.solution}</h2>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {meta.solution}
               </p>
@@ -241,7 +246,7 @@ export function PatternDetailView({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <article className="card-surface rounded-2xl p-5 space-y-2.5">
-              <h3 className="font-semibold text-sm">Cuándo usarlo</h3>
+              <h3 className="font-semibold text-sm">{t.detail.whenToUse}</h3>
               <ul className="space-y-1.5 text-sm pl-4 m-0" style={{ color: 'var(--muted)' }}>
                 {meta.whenToUse.map((item) => (
                   <li key={item}>{item}</li>
@@ -249,7 +254,7 @@ export function PatternDetailView({
               </ul>
             </article>
             <article className="card-surface rounded-2xl p-5 space-y-2.5">
-              <h3 className="font-semibold text-sm">Ventajas</h3>
+              <h3 className="font-semibold text-sm">{t.detail.pros}</h3>
               <ul className="space-y-1.5 text-sm pl-4 m-0" style={{ color: 'var(--muted)' }}>
                 {meta.pros.map((item) => (
                   <li key={item}>{item}</li>
@@ -257,7 +262,7 @@ export function PatternDetailView({
               </ul>
             </article>
             <article className="card-surface rounded-2xl p-5 space-y-2.5">
-              <h3 className="font-semibold text-sm">Compromisos</h3>
+              <h3 className="font-semibold text-sm">{t.detail.tradeoffs}</h3>
               <ul className="space-y-1.5 text-sm pl-4 m-0" style={{ color: 'var(--muted)' }}>
                 {meta.tradeoffs.map((item) => (
                   <li key={item}>{item}</li>
@@ -267,17 +272,17 @@ export function PatternDetailView({
           </div>
 
           <section className="card-surface rounded-2xl p-5 space-y-3">
-            <h2 className="font-display text-lg font-semibold">Participantes en el ejemplo</h2>
+            <h2 className="font-display text-lg font-semibold">{t.detail.participantsTitle}</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <caption className="visually-hidden">
-                  Clases participantes del patrón {meta.name}
+                  {t.detail.participantsCaption(meta.name)}
                 </caption>
                 <thead>
                   <tr className="border-b text-left" style={{ borderColor: 'var(--border)' }}>
-                    <th scope="col" className="py-2 pr-4 font-semibold">Rol</th>
-                    <th scope="col" className="py-2 pr-4 font-semibold">Clase</th>
-                    <th scope="col" className="py-2 font-semibold">Responsabilidad</th>
+                    <th scope="col" className="py-2 pr-4 font-semibold">{t.detail.colRole}</th>
+                    <th scope="col" className="py-2 pr-4 font-semibold">{t.detail.colClass}</th>
+                    <th scope="col" className="py-2 font-semibold">{t.detail.colResponsibility}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -299,7 +304,7 @@ export function PatternDetailView({
 
           {detail.markdownDoc && (
             <section className="card-surface rounded-2xl p-5 space-y-2">
-              <h2 className="font-display text-lg font-semibold">Nota original del repositorio</h2>
+              <h2 className="font-display text-lg font-semibold">{t.detail.repoNoteTitle}</h2>
               <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: 'var(--muted)' }}>
                 {detail.markdownDoc.replace(/^#+\s*/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}
               </p>
@@ -315,16 +320,16 @@ export function PatternDetailView({
       {tab === 'notes' && (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
           <div className="md:col-span-5 card-surface rounded-2xl p-5 space-y-3">
-            <h2 className="font-display text-lg font-semibold">Estado de dominio</h2>
+            <h2 className="font-display text-lg font-semibold">{t.detail.masteryTitle}</h2>
             <p className="text-xs" style={{ color: 'var(--muted)' }}>
-              Marca tu avance para seguirlo desde tu vista de progreso.
+              {t.detail.masteryHint}
             </p>
             <div className="space-y-2">
               {(
                 [
-                  ['not_started', 'Sin empezar'],
-                  ['in_progress', 'En estudio'],
-                  ['mastered', 'Dominado'],
+                  ['not_started', t.common.notStarted],
+                  ['in_progress', t.common.inProgress],
+                  ['mastered', t.common.mastered],
                 ] as Array<[MasteryStatus, string]>
               ).map(([statusKey, label]) => {
                 const active = currentStatus === statusKey;
@@ -352,7 +357,7 @@ export function PatternDetailView({
           <div className="md:col-span-7 card-surface rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="pattern-notes" className="font-display text-lg font-semibold">
-                Mis notas personales
+                {t.detail.notesTitle}
               </label>
               <span className="text-xs" style={{ color: 'var(--muted)' }}>
                 {noteDraft.length}/2000
@@ -364,7 +369,7 @@ export function PatternDetailView({
               maxLength={2000}
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
-              placeholder="Anota ejemplos propios, dudas o casos donde aplicarías este patrón…"
+              placeholder={t.detail.notesPlaceholder}
               className="w-full rounded-xl p-3 text-sm border resize-y"
               style={{
                 background: 'var(--surface)',
@@ -374,7 +379,7 @@ export function PatternDetailView({
             />
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium" style={{ color: 'var(--accent)' }} aria-live="polite">
-                {savedFeedback ? 'Notas guardadas correctamente.' : ''}
+                {savedFeedback ? t.detail.notesSaved : ''}
               </span>
               <button
                 type="button"
@@ -383,7 +388,7 @@ export function PatternDetailView({
                 className="rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
                 style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
               >
-                {savingNotes ? 'Guardando…' : 'Guardar notas'}
+                {savingNotes ? t.detail.savingNotes : t.detail.saveNotes}
               </button>
             </div>
           </div>
