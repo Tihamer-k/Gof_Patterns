@@ -1,0 +1,179 @@
+name: CI/CD — Build, Version & Cloud Run Deploy
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Incremento de versión semántica"
+        required: true
+        default: "patch"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test (Java 21 + React)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install & build frontend into Spring Boot static resources
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Run unit/integration tests and package JAR
+        run: mvn -B verify
+
+      - name: Upload packaged Spring Boot JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: gof-patterns-app-jar
+          path: target/gof-patterns-app.jar
+          retention-days: 7
+
+  release-and-deploy:
+    name: Release Version & Deploy to Cloud Run
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      GCP_PROJECT_ID: invertible-waters-33zd3
+      GCP_REGION: us-west2
+      CLOUD_RUN_SERVICE: gof-patterns-lab
+      FIRESTORE_DB_ID: gof-patterns-db
+    steps:
+      - name: Checkout full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download built JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: gof-patterns-app-jar
+          path: target
+
+      - name: Compute next semantic version
+        id: version
+        run: |
+          LATEST_TAG=$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [ -z "$LATEST_TAG" ]; then
+            NEXT_VERSION="1.0.0"
+          else
+            CLEAN="${LATEST_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$CLEAN"
+            BUMP="${{ github.event.inputs.bump || 'patch' }}"
+            case "$BUMP" in
+              major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+              minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+              *) PATCH=$((PATCH + 1)) ;;
+            esac
+            NEXT_VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          fi
+          echo "tag=v${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version=${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Create Git tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; skipping tag creation."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" target/gof-patterns-app.jar \
+            --title "GoF Patterns Lab $TAG" \
+            --generate-notes
+
+      - name: Check if Cloud Run CI credentials are configured
+        id: gcp_check
+        env:
+          WIF_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          SA_EMAIL: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$WIF_PROVIDER" ] && [ -n "$SA_EMAIL" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google Cloud
+        if: steps.gcp_check.outputs.configured == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        if: steps.gcp_check.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          install_components: alpha
+
+      - name: Deploy new version to Cloud Run
+        if: steps.gcp_check.outputs.configured == 'true'
+        run: |
+          CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --source . \
+            --no-build \
+            --base-image=java21 \
+            --command=java \
+            --args=-XX:MaxRAMPercentage=75.0,-jar,target/gof-patterns-app.jar \
+            --run-upload \
+            --region="${GCP_REGION}" \
+            --allow-unauthenticated \
+            --max=1 \
+            --no-cpu-boost \
+            --update-env-vars="APP_VERSION=${{ steps.version.outputs.version }},GIT_SHA=${{ steps.version.outputs.short_sha }},FIREBASE_PROJECT_ID=${GCP_PROJECT_ID},FIRESTORE_DATABASE_ID=${FIRESTORE_DB_ID}" \
+            --labels=managed-by=antigravity \
+            --quiet
+
+      - name: Write workflow summary
+        run: |
+          {
+            echo "## GoF Patterns Lab ${{ steps.version.outputs.tag }}"
+            echo "- Commit: \`${{ steps.version.outputs.short_sha }}\`"
+            echo "- Release generado con \`target/gof-patterns-app.jar\`"
+            if [ "${{ steps.gcp_check.outputs.configured }}" = "true" ]; then
+              echo "- Desplegado en Cloud Run (\`${CLOUD_RUN_SERVICE}\`, región \`${GCP_REGION}\`)."
+            else
+              echo "- Despliegue automático en Cloud Run omitido: configura los secretos \`GCP_WORKLOAD_IDENTITY_PROVIDER\` y \`GCP_SERVICE_ACCOUNT\` en GitHub para habilitar el despliegue desatendido desde GitHub Actions (requiere un proyecto GCP estándar)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

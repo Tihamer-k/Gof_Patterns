@@ -1,0 +1,44 @@
+server:
+  port: ${PORT:8080}
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: gof-patterns-lab
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+
+info:
+  app:
+    name: GoF Patterns Lab
+    version: ${APP_VERSION:1.0.0}
+    gitSha: ${GIT_SHA:dev}
+
+app:
+  version: ${APP_VERSION:1.0.0}
+  git-sha: ${GIT_SHA:dev}
+  firebase-project-id: ${FIREBASE_PROJECT_ID:invertible-waters-33zd3}
+  firestore-database-id: ${FIRESTORE_DATABASE_ID:gof-patterns-db}
+  firebase-enabled: ${FIREBASE_ENABLED:true}

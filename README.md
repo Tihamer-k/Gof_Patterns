@@ -1,4 +1,40 @@
-# GoF Patterns at Java
+# GoF Patterns Lab (Java 21 + Spring Boot 3.5 + React)
+
+Aplicación web educativa e interactiva para estudiar y practicar los **23 patrones de diseño GoF** usando directamente las implementaciones en Java de este repositorio.
+
+## Características principales
+- **Catálogo interactivo** en español con buscador y filtros por categoría (*Creacionales*, *Estructurales*, *Comportamiento*).
+- **Laboratorio en vivo**: ejecuta cada patrón en el backend Java 21 con parámetros editables, traza paso a paso y salida de consola real.
+- **Visor de código y diagramas UML**: muestra las clases `.java` reales y diagramas UML adaptables a modo claro/oscuro.
+- **Cuestionarios por escenario**: calificación inmediata con explicación y enlaces de repaso.
+- **Cuenta de Google y progreso personal**: seguimiento de avance, favoritos, notas personales, historial de cuestionarios y ejecuciones guardadas en Cloud Firestore (modo nativo) con reglas de seguridad por propietario.
+- **Interfaz mobile-first**: tema automático/claro/oscuro, navegación inferior en móvil y accesibilidad con controles nativos.
+
+## Ejecución local
+Requisitos: **Java 21**, **Maven 3.9+**, **Node.js 22+**.
+
+```bash
+# 1. Compilar la interfaz React + Tailwind dentro de src/main/resources/static
+npm --prefix frontend install
+npm --prefix frontend run build
+
+# 2. Ejecutar pruebas y empaquetar el JAR
+mvn -B verify
+
+# 3. Iniciar el servidor en http://localhost:8080
+java -jar target/gof-patterns-app.jar
+```
+
+Para desarrollo rápido de UI en paralelo, ejecuta Spring Boot en el puerto `8080` y `npm --prefix frontend run dev` (proxy automático hacia `/api` y `/actuator`).
+
+## CI/CD y versionado
+El flujo [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) realiza:
+1. **En PRs hacia `main` o `develop`**: compila el frontend, ejecuta pruebas unitarias y de integración (`MockMvc`) y empaqueta `target/gof-patterns-app.jar`.
+2. **Al integrar en `main` (o ejecución manual)**: incrementa automáticamente la versión semántica (`v1.0.0` → `v1.0.1`, etc.), publica un **GitHub Release** con el JAR y despliega la nueva versión a **Cloud Run** (con `APP_VERSION` y `GIT_SHA` visibles en `/actuator/info` y `/api/v1/meta`) cuando los secretos `GCP_WORKLOAD_IDENTITY_PROVIDER` y `GCP_SERVICE_ACCOUNT` estén configurados.
+
+---
+
+## Catálogo de los 23 patrones
 | Nombre del Patrón                                                                                                       | Tipo       | Descripción                                                                                                                                                                                       | Aplicaciones Principales                                                                    |
 |-------------------------------------------------------------------------------------------------------------------------|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | **[Singleton](src/main/java/tkode/patterns/creational/singleton/Singleton.md)**                                         | Creational | Asegura que una clase solo tenga una instancia y proporciona un punto de acceso global a ella.                                                                                                    | Gestión de conexiones a bases de datos, registros de eventos, caché.                        |

@@ -1,0 +1,228 @@
+@import "tailwindcss";
+
+:root {
+  --bg-light: #faf8f4;
+  --bg-dark: #111519;
+  --surface-light: #ffffff;
+  --surface-dark: #192026;
+  --surface-alt-light: #f2eee6;
+  --surface-alt-dark: #202932;
+  --ink-light: #1a1d1f;
+  --ink-dark: #efece6;
+  --muted-light: #566069;
+  --muted-dark: #a6b0ba;
+  --border-light: #e2dcd1;
+  --border-dark: #2b3540;
+  --accent-light: #0e6659;
+  --accent-dark: #3ec3ac;
+  --accent-ink-light: #ffffff;
+  --accent-ink-dark: #07221e;
+  --accent-soft-light: #e2f2ef;
+  --accent-soft-dark: #143630;
+  --amber-light: #a34d07;
+  --amber-dark: #f4a24a;
+  --amber-soft-light: #fdf1e3;
+  --amber-soft-dark: #352414;
+  --blue-light: #1d4ed8;
+  --blue-dark: #60a5fa;
+  --blue-soft-light: #e9f0fe;
+  --blue-soft-dark: #162640;
+  --danger-light: #b91c1c;
+  --danger-dark: #f87171;
+
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-alt: var(--surface-alt-light);
+  --ink: var(--ink-light);
+  --muted: var(--muted-light);
+  --border: var(--border-light);
+  --accent: var(--accent-light);
+  --accent-ink: var(--accent-ink-light);
+  --accent-soft: var(--accent-soft-light);
+  --amber: var(--amber-light);
+  --amber-soft: var(--amber-soft-light);
+  --blue: var(--blue-light);
+  --blue-soft: var(--blue-soft-light);
+  --danger: var(--danger-light);
+
+  color-scheme: light dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-alt: var(--surface-alt-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --border: var(--border-dark);
+    --accent: var(--accent-dark);
+    --accent-ink: var(--accent-ink-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --amber: var(--amber-dark);
+    --amber-soft: var(--amber-soft-dark);
+    --blue: var(--blue-dark);
+    --blue-soft: var(--blue-soft-dark);
+    --danger: var(--danger-dark);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --amber: light-dark(var(--amber-light), var(--amber-dark));
+    --amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
+    --blue: light-dark(var(--blue-light), var(--blue-dark));
+    --blue-soft: light-dark(var(--blue-soft-light), var(--blue-soft-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+  }
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  accent-color: var(--accent);
+  scroll-behavior: smooth;
+  scrollbar-color: var(--muted) var(--surface-alt);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+  font-variation-settings: "opsz" 72;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.code-surface {
+  color-scheme: dark;
+  background-color: #14191f;
+  color: #e6edf3;
+  border: 1px solid #26303b;
+  accent-color: var(--accent-dark);
+}
+
+.card-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 30, 0.04), 0 8px 24px -16px rgba(15, 23, 30, 0.14);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:where(a:any-link, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  button,
+  a,
+  select,
+  input[type="checkbox"] {
+    min-height: 44px;
+  }
+  input[type="checkbox"] {
+    min-width: 22px;
+    min-height: 22px;
+  }
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  max-width: min(30rem, calc(100dvw - 2rem));
+  width: 100%;
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.35);
+}
+
+dialog::backdrop {
+  background-color: rgba(10, 14, 18, 0.56);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.hero-title {
+  font-size: clamp(2rem, 1.35rem + 2.5vw, 3.35rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+.section-title {
+  font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Lightweight Java syntax tokens inside dark code surface */
+.tok-kw { color: #7ee7d6; font-weight: 500; }
+.tok-type { color: #f6b668; }
+.tok-str { color: #a5d6ff; }
+.tok-comment { color: #7d8590; font-style: italic; }
+.tok-ann { color: #ffa198; }
+.tok-num { color: #f2cc60; }

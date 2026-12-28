@@ -1,5 +1,5 @@
 package tkode.patterns.behavioral.state;
 
-interface State {
+public interface State {
     void doAction(ContextState context);
 }

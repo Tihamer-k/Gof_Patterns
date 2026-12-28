@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection patternProgress (ID: {uid}_{patternId}) -> fields: ownerId: string (required, immutable, <= 128), patternId: string (required, immutable, <= 50, ^[a-z0-9-]+$), status: string (required, enum: not_started|in_progress|mastered), favorite: bool (required), notes: string (required, <= 2000), createdAt: timestamp (required, immutable), updatedAt: timestamp (required)
+// - Collection quizAttempts (ID: auto) -> fields: ownerId: string (required, immutable, <= 128), mode: string (required, enum: quick|creational|structural|behavioral|pattern), patternId: string (required, <= 50), score: int (required, 0..totalQuestions), totalQuestions: int (required, 1..25), percentage: int (required, 0..100), createdAt: timestamp (required, immutable)
+// - Collection playgroundRuns (ID: auto) -> fields: ownerId: string (required, immutable, <= 128), patternId: string (required, <= 50, ^[a-z0-9-]+$), patternName: string (required, <= 80), inputsJson: string (required, <= 2000), consoleOutput: string (required, <= 4000), createdAt: timestamp (required, immutable)
+//
+// Access Matrix:
+// - patternProgress -> get/list: owner only (resource.data.ownerId == request.auth.uid); create: owner only with docId == uid_patternId and valid schema; update: owner only with immutable [ownerId, patternId, createdAt] and valid schema (mutable: status, favorite, notes, updatedAt); delete: owner only.
+// - quizAttempts -> get/list: owner only; create: owner only with valid schema; update: denied (immutable history); delete: owner only.
+// - playgroundRuns -> get/list: owner only; create: owner only with valid schema; update: denied (immutable snapshots); delete: owner only.
+// - All other paths -> denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwnerData(data) {
+      return isAuthenticated() && data.ownerId == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidPatternId(value) {
+      return value is string
+        && value.size() >= 1
+        && value.size() <= 50
+        && value.matches("^[a-z0-9-]+$");
+    }
+
+    function isValidPatternProgress(data) {
+      return hasRequiredFields(['ownerId', 'patternId', 'status', 'favorite', 'notes', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields(['ownerId', 'patternId', 'status', 'favorite', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidPatternId(data.patternId)
+        && data.status in ['not_started', 'in_progress', 'mastered']
+        && data.favorite is bool
+        && data.notes is string
+        && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return hasRequiredFields(['ownerId', 'mode', 'patternId', 'score', 'totalQuestions', 'percentage', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'mode', 'patternId', 'score', 'totalQuestions', 'percentage', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.mode in ['quick', 'creational', 'structural', 'behavioral', 'pattern']
+        && data.patternId is string
+        && data.patternId.size() <= 50
+        && (data.patternId.size() == 0 || data.patternId.matches("^[a-z0-9-]+$"))
+        && data.totalQuestions is int
+        && data.totalQuestions >= 1
+        && data.totalQuestions <= 25
+        && data.score is int
+        && data.score >= 0
+        && data.score <= data.totalQuestions
+        && data.percentage is int
+        && data.percentage >= 0
+        && data.percentage <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlaygroundRun(data) {
+      return hasRequiredFields(['ownerId', 'patternId', 'patternName', 'inputsJson', 'consoleOutput', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'patternId', 'patternName', 'inputsJson', 'consoleOutput', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidPatternId(data.patternId)
+        && data.patternName is string
+        && data.patternName.size() >= 1
+        && data.patternName.size() <= 80
+        && data.inputsJson is string
+        && data.inputsJson.size() <= 2000
+        && data.consoleOutput is string
+        && data.consoleOutput.size() <= 4000
+        && data.createdAt is timestamp;
+    }
+
+    match /patternProgress/{docId} {
+      allow get, list: if isOwnerData(resource.data);
+      allow create: if isOwnerData(request.resource.data)
+        && isValidPatternProgress(request.resource.data)
+        && docId == request.auth.uid + '_' + request.resource.data.patternId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwnerData(resource.data)
+        && isValidPatternProgress(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'patternId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwnerData(resource.data);
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow get, list: if isOwnerData(resource.data);
+      allow create: if isOwnerData(request.resource.data)
+        && isValidQuizAttempt(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwnerData(resource.data);
+    }
+
+    match /playgroundRuns/{runId} {
+      allow get, list: if isOwnerData(resource.data);
+      allow create: if isOwnerData(request.resource.data)
+        && isValidPlaygroundRun(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwnerData(resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
