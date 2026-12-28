@@ -3,12 +3,14 @@ import {
   BarChart3,
   BookOpen,
   ExternalLink,
+  Globe,
   GraduationCap,
   SlidersHorizontal,
   UserCircle2,
 } from 'lucide-react';
 import { fetchMeta, fetchPatterns } from './lib/api';
 import { useAuthData } from './context/AuthDataContext';
+import { useI18n } from './context/I18nContext';
 import { CatalogView } from './components/CatalogView';
 import { PatternDetailView } from './components/PatternDetailView';
 import { PracticeView } from './components/PracticeView';
@@ -40,6 +42,7 @@ function parseLocation(): Route {
 export default function App() {
   const { user, authError, clearAuthError, showBrowserFallback, standaloneUrl, signInWithGoogle } =
     useAuthData();
+  const { locale, toggleLocale, t } = useI18n();
   const [route, setRoute] = useState<Route>(() => parseLocation());
   const [patterns, setPatterns] = useState<PatternMetadata[]>([]);
   const [meta, setMeta] = useState<AppMeta | null>(null);
@@ -64,27 +67,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (route.view === 'catalog') document.title = 'Catálogo Interactivo | Patrones GoF';
-    if (route.view === 'practice') document.title = 'Práctica | Patrones GoF';
-    if (route.view === 'progress') document.title = 'Mi Progreso | Patrones GoF';
-  }, [route]);
+    if (route.view === 'catalog') document.title = t.titles.catalog;
+    if (route.view === 'practice') document.title = t.titles.practice;
+    if (route.view === 'progress') document.title = t.titles.progress;
+  }, [route, t]);
 
   useEffect(() => {
-    Promise.all([fetchPatterns(), fetchMeta()])
+    let active = true;
+    Promise.all([fetchPatterns(undefined, undefined, locale), fetchMeta()])
       .then(([list, appMeta]) => {
+        if (!active) return;
         setPatterns(list);
         setMeta(appMeta);
+        setLoadError(null);
       })
       .catch((err) => {
-        setLoadError(err instanceof Error ? err.message : 'No fue posible cargar el catálogo.');
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : t.common.loadErrorFallback);
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [locale, t.common.loadErrorFallback]);
 
   const navItems = [
-    { key: 'catalog' as const, label: 'Catálogo', icon: BookOpen },
-    { key: 'practice' as const, label: 'Práctica', icon: GraduationCap },
-    { key: 'progress' as const, label: 'Progreso', icon: BarChart3 },
+    { key: 'catalog' as const, label: t.nav.catalog, icon: BookOpen },
+    { key: 'practice' as const, label: t.nav.practice, icon: GraduationCap },
+    { key: 'progress' as const, label: t.nav.progress, icon: BarChart3 },
   ];
 
   const isNavActive = (key: 'catalog' | 'practice' | 'progress') => {
@@ -95,7 +107,7 @@ export default function App() {
   return (
     <div className="min-h-dvh flex flex-col pb-20 md:pb-0">
       <a href="#main-heading" className="skip-link visually-hidden">
-        Saltar al contenido principal
+        {t.skipToMain}
       </a>
 
       <header
@@ -105,11 +117,11 @@ export default function App() {
           borderColor: 'var(--border)',
         }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate({ view: 'catalog' })}
-            className="inline-flex items-center gap-2.5 cursor-pointer text-left"
+            className="inline-flex items-center gap-2.5 cursor-pointer text-left shrink-0"
           >
             <span
               className="h-8 w-8 rounded-lg flex items-center justify-center font-display font-bold text-sm"
@@ -118,12 +130,12 @@ export default function App() {
             >
               G
             </span>
-            <span className="font-display text-lg font-semibold tracking-tight">
-              Patrones GoF
+            <span className="font-display text-lg font-semibold tracking-tight whitespace-nowrap">
+              {t.brandName}
             </span>
           </button>
 
-          <nav aria-label="Principal" className="hidden md:flex items-center gap-1">
+          <nav aria-label={t.nav.ariaPrimary} className="hidden md:flex items-center gap-1">
             {navItems.map(({ key, label, icon: Icon }) => {
               const active = isNavActive(key);
               return (
@@ -152,28 +164,39 @@ export default function App() {
                 onClick={() => setSettingsOpen(true)}
                 className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
                 style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                aria-label="Abrir perfil y preferencias"
+                aria-label={t.header.openProfile}
               >
                 <UserCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
                 <span className="hidden sm:inline max-w-[120px] truncate">
-                  {user.displayName?.split(' ')[0] || 'Cuenta'}
+                  {user.displayName?.split(' ')[0] || t.header.accountFallback}
                 </span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => signInWithGoogle()}
-                className="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold cursor-pointer"
+                className="rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap"
                 style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
               >
-                Entrar con Google
+                {t.header.signInGoogle}
               </button>
             )}
             <button
               type="button"
+              onClick={toggleLocale}
+              aria-label={t.header.switchLangLabel}
+              title={t.header.switchLangTooltip}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer shrink-0"
+              style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <Globe className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <span>{t.header.langCode}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setSettingsOpen(true)}
-              aria-label="Preferencias de tema y cuenta"
-              className="p-2 rounded-xl border cursor-pointer"
+              aria-label={t.header.openSettings}
+              className="p-2 rounded-xl border cursor-pointer shrink-0"
               style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
@@ -191,7 +214,7 @@ export default function App() {
             className="rounded-xl p-4 border flex flex-wrap items-center justify-between gap-3 text-sm"
             style={{ background: 'var(--amber-soft)', borderColor: 'var(--amber)', color: 'var(--ink)' }}
           >
-            <span>{authError}</span>
+            <span>{t.authErrors[authError]}</span>
             <div className="flex items-center gap-3">
               {showBrowserFallback && (
                 <a
@@ -202,7 +225,7 @@ export default function App() {
                   style={{ color: 'var(--accent)' }}
                 >
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  Abrir en navegador
+                  {t.authActions.openInBrowser}
                 </a>
               )}
               <button
@@ -210,7 +233,7 @@ export default function App() {
                 onClick={clearAuthError}
                 className="text-xs font-semibold underline cursor-pointer"
               >
-                Ocultar
+                {t.authActions.dismiss}
               </button>
             </div>
           </div>
@@ -230,7 +253,7 @@ export default function App() {
         ) : loadError ? (
           <div role="alert" className="card-surface rounded-2xl p-6 space-y-2">
             <h1 id="main-heading" className="font-display text-2xl font-semibold">
-              No pudimos cargar el contenido
+              {t.common.loadErrorTitle}
             </h1>
             <p className="text-sm" style={{ color: 'var(--muted)' }}>
               {loadError}
@@ -267,11 +290,11 @@ export default function App() {
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <span>
-            © {new Date().getFullYear()} Hecho por{' '}
+            © {new Date().getFullYear()} {t.footer.madeBy}{' '}
             <strong className="font-semibold" style={{ color: 'var(--ink)' }}>
               Tihamer Karlovich
             </strong>{' '}
-            · Patrones GoF
+            · {t.footer.appLabel}
           </span>
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <a
@@ -298,7 +321,7 @@ export default function App() {
       </footer>
 
       <nav
-        aria-label="Móvil"
+        aria-label={t.nav.ariaMobile}
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md"
         style={{
           background: 'color-mix(in srgb, var(--surface) 94%, transparent)',

@@ -1,5 +1,6 @@
 package tkode.app.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -12,11 +13,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tkode.app.config.LocaleSupport;
 import tkode.app.domain.PatternDetailView.PublicQuizQuestion;
 import tkode.app.domain.PatternDetailView.QuizEvaluation;
 import tkode.app.service.QuizService;
 
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/v1/quizzes")
@@ -32,14 +35,22 @@ public class QuizController {
     public List<PublicQuizQuestion> getQuiz(
             @RequestParam(defaultValue = "quick") String mode,
             @RequestParam(required = false) String patternId,
-            @RequestParam(defaultValue = "5") @Min(1) @Max(23) int limit
+            @RequestParam(defaultValue = "5") @Min(1) @Max(23) int limit,
+            @RequestParam(required = false) String lang,
+            HttpServletRequest request
     ) {
-        return quizService.getQuestions(mode, patternId, Math.clamp(limit, 1, 23));
+        Locale locale = LocaleSupport.resolve(request, lang);
+        return quizService.getQuestions(mode, patternId, Math.clamp(limit, 1, 23), locale);
     }
 
     @PostMapping("/evaluate")
-    public QuizEvaluation evaluateQuiz(@Valid @RequestBody QuizSubmissionRequest request) {
-        return quizService.evaluate(request.answers());
+    public QuizEvaluation evaluateQuiz(
+            @RequestParam(required = false) String lang,
+            @Valid @RequestBody QuizSubmissionRequest httpBody,
+            HttpServletRequest request
+    ) {
+        Locale locale = LocaleSupport.resolve(request, lang);
+        return quizService.evaluate(httpBody.answers(), locale);
     }
 
     public record QuizAnswer(

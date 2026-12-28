@@ -43,13 +43,24 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             String token = header.substring(BEARER_PREFIX.length()).trim();
+            var locale = LocaleSupport.resolve(request, null);
             if (token.isEmpty()) {
-                writeUnauthorized(request, response, "El token de autenticación está vacío.");
+                writeUnauthorized(
+                        request,
+                        response,
+                        LocaleSupport.tr(locale, "El token de autenticación está vacío.", "The authentication token is empty."),
+                        locale
+                );
                 return;
             }
             Optional<AuthenticatedUser> verified = tokenVerifier.verify(token);
             if (verified.isEmpty()) {
-                writeUnauthorized(request, response, "El token de autenticación no es válido o expiró.");
+                writeUnauthorized(
+                        request,
+                        response,
+                        LocaleSupport.tr(locale, "El token de autenticación no es válido o expiró.", "The authentication token is invalid or expired."),
+                        locale
+                );
                 return;
             }
             AuthenticatedUser user = verified.get();
@@ -63,11 +74,11 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private void writeUnauthorized(HttpServletRequest request, HttpServletResponse response, String detail)
+    private void writeUnauthorized(HttpServletRequest request, HttpServletResponse response, String detail, java.util.Locale locale)
             throws IOException {
         SecurityContextHolder.clearContext();
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detail);
-        problem.setTitle("No autorizado");
+        problem.setTitle(LocaleSupport.tr(locale, "No autorizado", "Unauthorized"));
         problem.setType(URI.create("https://gof-patterns.dev/errors/unauthorized"));
         problem.setInstance(URI.create(request.getRequestURI()));
         response.setStatus(HttpStatus.UNAUTHORIZED.value());

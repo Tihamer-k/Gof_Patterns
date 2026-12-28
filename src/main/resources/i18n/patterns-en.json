@@ -1,0 +1,1016 @@
+{
+  "singleton": {
+    "difficulty": "Basic",
+    "summary": "Ensures a class has only one instance and provides a global point of access to it.",
+    "problem": "When multiple modules need to share the same resource or registry, creating several instances leads to inconsistent state.",
+    "solution": "Hide the constructor and expose a static getInstance() method that always returns the same reference.",
+    "whenToUse": [
+      "Shared configuration managers or caches",
+      "Global resource or metrics registries",
+      "Managed connection pools"
+    ],
+    "pros": [
+      "Guarantees a single controlled instance",
+      "Simple access from anywhere",
+      "On-demand (lazy) initialization"
+    ],
+    "tradeoffs": [
+      "Makes unit testing harder due to global state",
+      "Requires proper synchronization under concurrency"
+    ],
+    "realWorldUses": [
+      "InstrumentManager in this project",
+      "Runtime.getRuntime() in Java",
+      "Singleton beans in Spring"
+    ],
+    "participantResponsibilities": [
+      "Holds and returns the single instance and the list of instruments."
+    ],
+    "umlCaption": "InstrumentManager centralizes the single instance accessible via getInstance().",
+    "umlRelationLabels": [
+      "uses"
+    ],
+    "parameters": {
+      "firstInstrument": {
+        "label": "First instrument",
+        "hint": "Example: Guitar"
+      },
+      "secondInstrument": {
+        "label": "Second instrument",
+        "hint": "Example: Violin"
+      },
+      "removeAfterAdd": {
+        "label": "Remove the second via the first reference",
+        "hint": "Demonstrates that both references point to the exact same list."
+      }
+    }
+  },
+  "factory-method": {
+    "difficulty": "Basic",
+    "summary": "Defines an interface for creating objects, letting subclasses decide which concrete class to instantiate.",
+    "problem": "Coupling the client with `new Guitar()` or `new Piano()` prevents extending the system with new products without modifying existing code.",
+    "solution": "Declare an abstract factory method in a base class; each subclass decides which concrete implementation to build.",
+    "whenToUse": [
+      "When the exact type is known only at runtime",
+      "When designing frameworks extensible through subclasses"
+    ],
+    "pros": [
+      "Follows the Open/Closed Principle",
+      "Decouples creation from usage"
+    ],
+    "tradeoffs": [
+      "Introduces extra class hierarchies for each new product"
+    ],
+    "realWorldUses": [
+      "InstrumentFactory in this repo",
+      "Calendar.getInstance()",
+      "DriverManager / JDBC"
+    ],
+    "participantResponsibilities": [
+      "Declares createInstrument() and uses the product in playInstrument().",
+      "Instantiate the concrete instrument.",
+      "Common play() interface."
+    ],
+    "umlCaption": "Factory subclasses decide which Instrument implementation to instantiate.",
+    "umlRelationLabels": [
+      "extends",
+      "extends",
+      "creates"
+    ],
+    "parameters": {
+      "instrumentType": {
+        "label": "Factory to run",
+        "hint": "Choose which concrete factory to use.",
+        "options": {
+          "both": "Both (GuitarFactory and PianoFactory)",
+          "guitar": "GuitarFactory only",
+          "piano": "PianoFactory only"
+        }
+      }
+    }
+  },
+  "abstract-factory": {
+    "difficulty": "Intermediate",
+    "summary": "Creates entire families of related objects without specifying their concrete classes.",
+    "problem": "When a system supports multiple variants (acoustic vs. electric), mixing objects from different families breaks consistency.",
+    "solution": "Expose a factory interface with one creation method per product in the family.",
+    "whenToUse": [
+      "Coherent families of UI or hardware components",
+      "Switching an entire style or vendor in one place"
+    ],
+    "pros": [
+      "Guarantees compatibility across products",
+      "Isolates concrete classes"
+    ],
+    "tradeoffs": [
+      "Adding a new product type requires modifying every factory"
+    ],
+    "realWorldUses": [
+      "AcousticInstrumentFactory / ElectricInstrumentFactory",
+      "Light/dark theme component kits in GUIs"
+    ],
+    "participantResponsibilities": [
+      "Declares createGuitar() and createPiano().",
+      "Create consistent pairs of instruments.",
+      "Interfaces for each product family."
+    ],
+    "umlCaption": "Each concrete factory guarantees a coherent kit of instruments.",
+    "umlRelationLabels": [
+      "implements",
+      "implements"
+    ],
+    "parameters": {
+      "family": {
+        "label": "Instrument family",
+        "hint": "Switch the entire family at once.",
+        "options": {
+          "acoustic": "Acoustic (AcousticGuitar + GrandPiano)",
+          "electric": "Electric (ElectricGuitar + DigitalPiano)"
+        }
+      }
+    }
+  },
+  "builder": {
+    "difficulty": "Basic",
+    "summary": "Constructs complex objects step by step through a fluent interface.",
+    "problem": "Constructors with many optional parameters become confusing and prone to argument-order bugs.",
+    "solution": "Separate construction into a Builder object with chainable setters and a final build() method.",
+    "whenToUse": [
+      "Objects with multiple optional configurations",
+      "Readable DTOs or test fixtures"
+    ],
+    "pros": [
+      "Very readable client code",
+      "Supports different representations"
+    ],
+    "tradeoffs": [
+      "Requires writing an extra helper class"
+    ],
+    "realWorldUses": [
+      "InstrumentBuilder in this repo",
+      "StringBuilder",
+      "HttpRequest.newBuilder()"
+    ],
+    "participantResponsibilities": [
+      "Accumulates attributes with fluent methods and invokes build().",
+      "Resulting object with name, type, color, and price."
+    ],
+    "umlCaption": "InstrumentBuilder separates step-by-step configuration from the final instance.",
+    "umlRelationLabels": [
+      "builds"
+    ],
+    "parameters": {
+      "name": {
+        "label": "Instrument name",
+        "hint": "Example: Classic Guitar"
+      },
+      "type": {
+        "label": "Type",
+        "hint": "Acoustic, Electric, Grand..."
+      },
+      "color": {
+        "label": "Color",
+        "hint": "Example: Sunburst"
+      },
+      "price": {
+        "label": "Price (USD)",
+        "hint": "Positive numeric value."
+      }
+    },
+    "defaultInputs": {
+      "name": "Classic Guitar"
+    }
+  },
+  "prototype": {
+    "difficulty": "Basic",
+    "summary": "Creates new objects by cloning an existing instance instead of building them from scratch.",
+    "problem": "When initial setup is expensive or depends on complex configurations, repeating it hurts performance and couples classes.",
+    "solution": "Expose clone() on the prototype class to produce independent copies.",
+    "whenToUse": [
+      "Duplicating preconfigured templates",
+      "Avoiding subclasses created solely for different initial values"
+    ],
+    "pros": [
+      "Clones quickly without coupling to concrete classes",
+      "Reduces boilerplate code"
+    ],
+    "tradeoffs": [
+      "Deep cloning requires care with mutable references"
+    ],
+    "realWorldUses": [
+      "Instrument.clone() in this repo",
+      "Document templates or game entity prototypes"
+    ],
+    "participantResponsibilities": [
+      "Implements Cloneable and exposes clone().",
+      "Templates ready to duplicate."
+    ],
+    "umlCaption": "New instances are born by cloning an existing prototype.",
+    "umlRelationLabels": [
+      "extends",
+      "extends"
+    ],
+    "parameters": {
+      "prototype": {
+        "label": "Base prototype",
+        "hint": "Select the template to clone.",
+        "options": {
+          "guitar": "Guitar (Acoustic)",
+          "piano": "Piano (Grand)"
+        }
+      },
+      "copies": {
+        "label": "Number of clones",
+        "hint": "Between 1 and 5 independent copies."
+      }
+    }
+  },
+  "adapter": {
+    "difficulty": "Basic",
+    "summary": "Converts the interface of a class into another interface clients expect.",
+    "problem": "Integrating libraries or legacy classes with incompatible method names breaks the client contract.",
+    "solution": "Wrap the incompatible class in an adapter that implements the expected interface and delegates calls.",
+    "whenToUse": [
+      "Integrating third-party SDKs",
+      "Gradually migrating legacy systems"
+    ],
+    "pros": [
+      "Leaves both legacy and client code untouched",
+      "Promotes reuse"
+    ],
+    "tradeoffs": [
+      "Slightly increases the number of intermediate classes"
+    ],
+    "realWorldUses": [
+      "ElectricGuitarAdapter in this repo",
+      "Arrays.asList()",
+      "I/O reader/writer drivers"
+    ],
+    "participantResponsibilities": [
+      "Interface expected by the client (play()).",
+      "Incompatible class exposing playElectric().",
+      "Translates play() into playElectric()."
+    ],
+    "umlCaption": "ElectricGuitarAdapter makes ElectricGuitar compatible with the Instrument interface.",
+    "umlRelationLabels": [
+      "implements",
+      "delegates to"
+    ],
+    "parameters": {
+      "useAdapter": {
+        "label": "Use ElectricGuitarAdapter",
+        "hint": "Compare calling through the adapter versus not having one."
+      }
+    }
+  },
+  "bridge": {
+    "difficulty": "Intermediate",
+    "summary": "Decouples an abstraction from its implementation so the two can evolve independently.",
+    "problem": "Combining two dimensions with inheritance (instrument type × sound technology) causes a subclass explosion.",
+    "solution": "Extract the implementation into its own interface and inject it via composition into the abstraction.",
+    "whenToUse": [
+      "Systems with multiple orthogonal dimensions",
+      "Swapping implementations at runtime"
+    ],
+    "pros": [
+      "Avoids combinatorial inheritance hierarchies",
+      "Respects the Open/Closed Principle"
+    ],
+    "tradeoffs": [
+      "Higher upfront abstraction if only one variant exists"
+    ],
+    "realWorldUses": [
+      "Instrument + InstrumentImpl in this repo",
+      "JDBC API vs. database drivers"
+    ],
+    "participantResponsibilities": [
+      "Holds a reference to InstrumentImpl.",
+      "Extend the abstraction.",
+      "AcousticImpl and ElectricImpl define the sound."
+    ],
+    "umlCaption": "Any abstraction can be freely combined with any implementor.",
+    "umlRelationLabels": [
+      "composes",
+      "implements",
+      "implements"
+    ],
+    "parameters": {
+      "abstraction": {
+        "label": "Abstraction (instrument)",
+        "hint": "Axis 1: instrument hierarchy.",
+        "options": {
+          "guitar": "Guitar",
+          "piano": "Piano"
+        }
+      },
+      "implementation": {
+        "label": "Implementation (sound)",
+        "hint": "Axis 2: sound technology.",
+        "options": {
+          "acoustic": "AcousticImpl",
+          "electric": "ElectricImpl"
+        }
+      }
+    }
+  },
+  "composite": {
+    "difficulty": "Intermediate",
+    "summary": "Composes objects into tree structures to treat individual items and compositions uniformly.",
+    "problem": "If clients must distinguish leaves from groups with conditionals, code becomes fragile when structures are nested.",
+    "solution": "Define a common InstrumentComponent interface implemented by both leaves and groups.",
+    "whenToUse": [
+      "File systems and nested menus",
+      "UI trees or hierarchical groupings"
+    ],
+    "pros": [
+      "Simplifies client code",
+      "Enables natural recursion"
+    ],
+    "tradeoffs": [
+      "Can make it harder to restrict which types are allowed inside a group"
+    ],
+    "realWorldUses": [
+      "InstrumentGroup / InstrumentLeaf",
+      "HTML DOM",
+      "Swing / React components"
+    ],
+    "participantResponsibilities": [
+      "Declares play() for both leaves and groups.",
+      "Executes play() on a single instrument.",
+      "Delegates play() to its children."
+    ],
+    "umlCaption": "InstrumentGroup holds leaves and nested groups under the same contract.",
+    "umlRelationLabels": [
+      "implements",
+      "implements",
+      "contains *"
+    ],
+    "parameters": {
+      "includeGuitar": {
+        "label": "Include Guitar (leaf)",
+        "hint": "Adds Guitar to the root group."
+      },
+      "includePiano": {
+        "label": "Include Piano (leaf)",
+        "hint": "Adds Piano to the root group."
+      },
+      "includeSubgroup": {
+        "label": "Include strings subgroup (Violin + Cello)",
+        "hint": "Demonstrates recursive composition."
+      }
+    }
+  },
+  "decorator": {
+    "difficulty": "Intermediate",
+    "summary": "Attaches additional responsibilities to an object dynamically as a flexible alternative to inheritance.",
+    "problem": "Creating subclasses for every combination of extras (tuned, amplified, tuned+amplified) scales poorly.",
+    "solution": "Wrap the original component inside decorators sharing the same interface that extend its behavior.",
+    "whenToUse": [
+      "Read/compression/encryption pipelines",
+      "Optional layers around services or UI components"
+    ],
+    "pros": [
+      "Flexible composition at runtime",
+      "Avoids subclass explosion"
+    ],
+    "tradeoffs": [
+      "Many nested layers can complicate debugging"
+    ],
+    "realWorldUses": [
+      "TunedInstrument and AmplifiedInstrument",
+      "java.io.BufferedInputStream"
+    ],
+    "participantResponsibilities": [
+      "Common interface.",
+      "Base behavior.",
+      "Base wrapper that holds an Instrument."
+    ],
+    "umlCaption": "Decorators wrap an Instrument and stack responsibilities dynamically.",
+    "umlRelationLabels": [
+      "implements",
+      "implements",
+      "extends",
+      "extends"
+    ],
+    "parameters": {
+      "tuned": {
+        "label": "Apply TunedInstrument (tuning)",
+        "hint": "Adds the tuning decorator."
+      },
+      "amplified": {
+        "label": "Apply AmplifiedInstrument (amplification)",
+        "hint": "Adds the amplification decorator."
+      }
+    }
+  },
+  "facade": {
+    "difficulty": "Basic",
+    "summary": "Provides a unified, simplified interface to a set of complex subsystems.",
+    "problem": "Forcing every client to know and coordinate amplifier, effects, and guitar in an exact sequence creates coupling.",
+    "solution": "Introduce a facade class with high-level methods encapsulating internal orchestration.",
+    "whenToUse": [
+      "Simplifying legacy SDKs or subsystems",
+      "Defining clear entry points per architectural layer"
+    ],
+    "pros": [
+      "Reduces client-to-subsystem coupling",
+      "Improves readability"
+    ],
+    "tradeoffs": [
+      "Risk of becoming a god class if it absorbs too much logic"
+    ],
+    "realWorldUses": [
+      "InstrumentFacade in this repo",
+      "Application services / API gateways"
+    ],
+    "participantResponsibilities": [
+      "Exposes playInstrument() and stopInstrument().",
+      "Execute the low-level logic."
+    ],
+    "umlCaption": "InstrumentFacade simplifies coordinated use of three subsystems.",
+    "umlRelationLabels": [
+      "controls",
+      "controls",
+      "controls"
+    ],
+    "parameters": {
+      "action": {
+        "label": "Facade operation",
+        "hint": "Run startup, shutdown, or the full cycle.",
+        "options": {
+          "both": "Full cycle (start and stop)",
+          "play": "playInstrument() only",
+          "stop": "stopInstrument() only"
+        }
+      }
+    }
+  },
+  "flyweight": {
+    "difficulty": "Advanced",
+    "summary": "Efficiently shares lightweight objects to reduce memory usage.",
+    "problem": "Creating thousands of nearly identical objects fills RAM with duplicated state.",
+    "solution": "Separate intrinsic state (shared in a factory cache) from extrinsic state (passed into each call).",
+    "whenToUse": [
+      "Rendering particles or glyphs",
+      "Thousands of objects with repeated configurations"
+    ],
+    "pros": [
+      "Significant memory savings"
+    ],
+    "tradeoffs": [
+      "Extra complexity to separate intrinsic and extrinsic state"
+    ],
+    "realWorldUses": [
+      "InstrumentFactory in this repo",
+      "Integer.valueOf() / String Pool"
+    ],
+    "participantResponsibilities": [
+      "Maintains a cache of guitars keyed by type.",
+      "Holds the type (intrinsic) and receives the note (extrinsic)."
+    ],
+    "umlCaption": "Requesting the same type returns the exact same cached reference.",
+    "umlRelationLabels": [
+      "caches",
+      "implements"
+    ],
+    "parameters": {
+      "guitarType": {
+        "label": "Shared guitar type",
+        "hint": "Internal cache key.",
+        "options": {
+          "Acoustic": "Acoustic",
+          "Electric": "Electric"
+        }
+      },
+      "note1": {
+        "label": "First note",
+        "hint": "Example: C"
+      },
+      "note2": {
+        "label": "Second note",
+        "hint": "Example: G"
+      }
+    }
+  },
+  "proxy": {
+    "difficulty": "Intermediate",
+    "summary": "Provides a surrogate or placeholder for another object to control access to it.",
+    "problem": "Instantiating heavy objects upfront or exposing them without access control/logging degrades performance and security.",
+    "solution": "Implement the real object's interface and add lazy loading, caching, security, or logging before/after delegating.",
+    "whenToUse": [
+      "Lazy loading (virtual proxy)",
+      "Permission checks or auditing",
+      "Remote proxies / caching"
+    ],
+    "pros": [
+      "Transparent control for the client",
+      "Optimizes real object lifecycle"
+    ],
+    "tradeoffs": [
+      "Introduces an additional layer of indirection"
+    ],
+    "realWorldUses": [
+      "InstrumentProxy in this repo",
+      "@Transactional / @Cacheable in Spring AOP"
+    ],
+    "participantResponsibilities": [
+      "Interface shared by proxy and real subject.",
+      "Creates the real guitar only on the first call, adding setup and cleanup.",
+      "Real object whose access is controlled."
+    ],
+    "umlCaption": "InstrumentProxy defers creating Guitar and wraps calls with setup and cleanup.",
+    "umlRelationLabels": [
+      "implements",
+      "implements",
+      "controls"
+    ],
+    "parameters": {
+      "calls": {
+        "label": "Number of play() calls",
+        "hint": "Notice creation happens only once."
+      }
+    }
+  },
+  "chain-of-responsibility": {
+    "difficulty": "Intermediate",
+    "summary": "Avoids coupling sender and receiver by giving multiple objects a chance to handle the request in sequence.",
+    "problem": "A giant if/else block centralizes every rule and becomes hard to maintain as cases grow.",
+    "solution": "Link handlers with a successor reference; each handler either processes the request or forwards it.",
+    "whenToUse": [
+      "HTTP or security filter pipelines",
+      "Support escalation or validation chains"
+    ],
+    "pros": [
+      "Easy to reorder or add links",
+      "Single responsibility per handler"
+    ],
+    "tradeoffs": [
+      "A request can reach the end unhandled"
+    ],
+    "realWorldUses": [
+      "InstrumentHandler in this repo",
+      "Servlet FilterChain",
+      "Spring Security FilterChain"
+    ],
+    "participantResponsibilities": [
+      "Maintains a reference to successor.",
+      "Handle their instrument or delegate forward."
+    ],
+    "umlCaption": "The request travels along GuitarHandler → DrumsHandler → PianoHandler.",
+    "umlRelationLabels": [
+      "extends",
+      "extends",
+      "extends"
+    ],
+    "parameters": {
+      "instrument": {
+        "label": "Requested instrument",
+        "hint": "Also try an unsupported value like violin.",
+        "options": {
+          "guitar": "guitar (first link)",
+          "drums": "drums (second link)",
+          "piano": "piano (third link)",
+          "violin": "violin (unhandled)"
+        }
+      }
+    }
+  },
+  "command": {
+    "difficulty": "Intermediate",
+    "summary": "Encapsulates a request as an object so operations can be parameterized, queued, or undone.",
+    "problem": "Coupling buttons or invokers directly to receiver logic makes reusing and logging actions difficult.",
+    "solution": "Represent each action with an execute() interface that delegates internally to the receiver.",
+    "whenToUse": [
+      "Task queues and deferred jobs",
+      "Undo/redo actions",
+      "Macros and menus"
+    ],
+    "pros": [
+      "Decouples invoker and receiver",
+      "Easy composition of commands"
+    ],
+    "tradeoffs": [
+      "Increases the number of small classes"
+    ],
+    "realWorldUses": [
+      "GuitarCommand + Musician in this repo",
+      "Runnable in Java"
+    ],
+    "participantResponsibilities": [
+      "Triggers command.execute().",
+      "Encapsulates the order.",
+      "Executes the actual action."
+    ],
+    "umlCaption": "Musician executes orders without knowing Guitar's internal details.",
+    "umlRelationLabels": [
+      "invokes",
+      "implements",
+      "executes"
+    ],
+    "parameters": {
+      "repeat": {
+        "label": "Times to run the command",
+        "hint": "Between 1 and 4 invocations."
+      }
+    }
+  },
+  "interpreter": {
+    "difficulty": "Advanced",
+    "summary": "Defines a grammar representation for a small language along with an interpreter to evaluate sentences.",
+    "problem": "Parsing and evaluating evolving rules or formulas with ad-hoc conditionals is rigid and bug-prone.",
+    "solution": "Model each symbol or rule as a class implementing interpret(context).",
+    "whenToUse": [
+      "Evaluating simple formulas or filters",
+      "Small business DSLs"
+    ],
+    "pros": [
+      "Easy to add new expressions",
+      "Explicit syntactic structure"
+    ],
+    "tradeoffs": [
+      "Not suited for complex grammars (use proper parsers)"
+    ],
+    "realWorldUses": [
+      "AddExpression / VariableExpression",
+      "SpEL / Regex"
+    ],
+    "participantResponsibilities": [
+      "Stores variables and their values.",
+      "Declares interpret(context).",
+      "Evaluate leaves and additions."
+    ],
+    "umlCaption": "Expressions compose into a tree evaluated against the context.",
+    "umlRelationLabels": [
+      "implements",
+      "implements",
+      "reads"
+    ],
+    "parameters": {
+      "guitarPrice": {
+        "label": "Variable price_guitar",
+        "hint": "Price in USD."
+      },
+      "ampPrice": {
+        "label": "Variable price_amplifier",
+        "hint": "Price in USD."
+      }
+    }
+  },
+  "iterator": {
+    "difficulty": "Basic",
+    "summary": "Sequentially traverses a collection without exposing its internal representation.",
+    "problem": "If clients index directly into an ArrayList, later changing the backing structure breaks every consumer.",
+    "solution": "Encapsulate the current cursor and access in an iterator object with hasNext() and next().",
+    "whenToUse": [
+      "Multiple traversal strategies",
+      "Hiding complex internal data structures"
+    ],
+    "pros": [
+      "Decouples traversal algorithm from collection",
+      "Supports multiple concurrent iterators"
+    ],
+    "tradeoffs": [
+      "Unnecessary overhead when a simple loop suffices"
+    ],
+    "realWorldUses": [
+      "InstrumentListIterator in this repo",
+      "java.util.Iterator"
+    ],
+    "participantResponsibilities": [
+      "Creates the iterator.",
+      "Manages sequential traversal."
+    ],
+    "umlCaption": "The client traverses items via hasNext()/next() without touching the internal list.",
+    "umlRelationLabels": [
+      "implements",
+      "creates"
+    ],
+    "parameters": {
+      "extraInstrument": {
+        "label": "Additional instrument",
+        "hint": "Will be appended to the end of the collection."
+      }
+    }
+  },
+  "mediator": {
+    "difficulty": "Intermediate",
+    "summary": "Encapsulates how a set of objects interact, avoiding direct references between them.",
+    "problem": "When many components talk peer-to-peer, tangled circular dependencies emerge that are hard to maintain.",
+    "solution": "Introduce a mediator object that receives messages from colleagues and decides who to notify.",
+    "whenToUse": [
+      "Chat rooms and event coordination",
+      "UI panels where multiple controls affect each other"
+    ],
+    "pros": [
+      "Centralizes communication",
+      "Reduces many-to-many coupling"
+    ],
+    "tradeoffs": [
+      "The mediator can bloat if business logic accumulates there"
+    ],
+    "realWorldUses": [
+      "MusicBand in this repo",
+      "UI dialog controllers"
+    ],
+    "participantResponsibilities": [
+      "Coordinates messages and playback.",
+      "Send and receive messages through the mediator."
+    ],
+    "umlCaption": "Musicians collaborate through MusicBand without referencing each other directly.",
+    "umlRelationLabels": [
+      "implements",
+      "talks via"
+    ],
+    "parameters": {
+      "sender": {
+        "label": "Who sends the message",
+        "hint": "The other musician receives it.",
+        "options": {
+          "guitar": "GuitarPlayer → PianoPlayer",
+          "piano": "PianoPlayer → GuitarPlayer"
+        }
+      },
+      "message": {
+        "label": "Message",
+        "hint": "Text coordinated by MusicBand."
+      }
+    },
+    "defaultInputs": {
+      "message": "Let's start the rehearsal!"
+    }
+  },
+  "memento": {
+    "difficulty": "Intermediate",
+    "summary": "Captures and restores an object's internal state without violating encapsulation.",
+    "problem": "Implementing undo features by accessing private fields directly breaks encapsulation.",
+    "solution": "Originator produces an immutable Memento snapshot and Caretaker stores it until restoration is needed.",
+    "whenToUse": [
+      "Undo / redo history",
+      "Form or game checkpoints"
+    ],
+    "pros": [
+      "Preserves encapsulation",
+      "Simplifies state restoration"
+    ],
+    "tradeoffs": [
+      "Storing many snapshots consumes memory"
+    ],
+    "realWorldUses": [
+      "Originator + Caretaker in this repo",
+      "Editor snapshots"
+    ],
+    "participantResponsibilities": [
+      "Creates and restores snapshots.",
+      "Holds a copy of the state.",
+      "Stores the Memento without inspecting it."
+    ],
+    "umlCaption": "Caretaker safeguards the snapshot created by Originator.",
+    "umlRelationLabels": [
+      "generates",
+      "stores"
+    ],
+    "parameters": {
+      "initialState": {
+        "label": "Initial state (checkpoint)",
+        "hint": "Will be saved inside the Memento."
+      },
+      "modifiedState": {
+        "label": "Modified state",
+        "hint": "Change made after the checkpoint."
+      },
+      "restore": {
+        "label": "Restore the saved checkpoint",
+        "hint": "Uncheck to compare the result without undoing."
+      }
+    },
+    "defaultInputs": {
+      "initialState": "Version 1 - C Major chords",
+      "modifiedState": "Version 2 - Experimental edit"
+    }
+  },
+  "observer": {
+    "difficulty": "Basic",
+    "summary": "Defines a one-to-many dependency so subscribers are notified automatically when state changes.",
+    "problem": "Repeated polling or hard-coding each consumer inside the producer scales poorly.",
+    "solution": "Subject keeps a list of Observers and calls update() on every change.",
+    "whenToUse": [
+      "Reactive events and notifications",
+      "Keeping data views in sync"
+    ],
+    "pros": [
+      "Dynamic subscription at runtime",
+      "Low coupling between publisher and subscribers"
+    ],
+    "tradeoffs": [
+      "Notification order is not guaranteed and listeners should be cleaned up"
+    ],
+    "realWorldUses": [
+      "Subject / Observers in this repo",
+      "ApplicationEventPublisher in Spring",
+      "onAuthStateChanged"
+    ],
+    "participantResponsibilities": [
+      "Manages subscribers and dispatches notifications.",
+      "update(message) interface.",
+      "React to incoming messages."
+    ],
+    "umlCaption": "When Subject's message changes, all subscribed observers receive update().",
+    "umlRelationLabels": [
+      "notifies *",
+      "implements",
+      "implements"
+    ],
+    "parameters": {
+      "firstMessage": {
+        "label": "First published message",
+        "hint": "Sent to A and B."
+      },
+      "secondMessage": {
+        "label": "Second published message",
+        "hint": "Sent based on active subscriptions."
+      },
+      "unsubscribeB": {
+        "label": "Unsubscribe Observer B before 2nd message",
+        "hint": "Demonstrates dynamic unsubscription."
+      }
+    },
+    "defaultInputs": {
+      "firstMessage": "New rehearsal scheduled",
+      "secondMessage": "Setlist updated"
+    }
+  },
+  "state": {
+    "difficulty": "Intermediate",
+    "summary": "Allows an object to alter its behavior when its internal state changes.",
+    "problem": "State machines built with sprawling switch/if blocks become brittle when adding transitions.",
+    "solution": "Encapsulate each state in its own class and inject the active state into the context.",
+    "whenToUse": [
+      "Order workflows, media players, and state machines",
+      "Explicit, testable transitions"
+    ],
+    "pros": [
+      "Clear single responsibility per state",
+      "Eliminates complex conditionals"
+    ],
+    "tradeoffs": [
+      "Can be overkill when only two trivial states exist"
+    ],
+    "realWorldUses": [
+      "ContextState + ConcreteStateA/B",
+      "Ticket lifecycles"
+    ],
+    "participantResponsibilities": [
+      "Delegates doAction() to the active state.",
+      "Common doAction(context) interface.",
+      "Perform the action and switch state."
+    ],
+    "umlCaption": "Each doAction() call executes the current state's logic and transitions to the next.",
+    "umlRelationLabels": [
+      "delegates",
+      "implements",
+      "implements"
+    ],
+    "parameters": {
+      "transitions": {
+        "label": "Number of doAction() calls",
+        "hint": "Watch the alternation between ConcreteStateA and B."
+      }
+    }
+  },
+  "strategy": {
+    "difficulty": "Basic",
+    "summary": "Encapsulates a family of algorithms and makes them interchangeable at runtime.",
+    "problem": "Packing calculation methods with conditional branches makes testing and adding variants difficult.",
+    "solution": "Define a Strategy interface and let Context delegate execution to the chosen strategy.",
+    "whenToUse": [
+      "Payment, shipping, compression, or discount methods",
+      "Swappable business rules"
+    ],
+    "pros": [
+      "Hot-swaps algorithms at runtime",
+      "Great extensibility and testability"
+    ],
+    "tradeoffs": [
+      "Clients must know the available strategies to pick one"
+    ],
+    "realWorldUses": [
+      "Context + ConcreteStrategyAdd/Subtract",
+      "Comparator in Java"
+    ],
+    "participantResponsibilities": [
+      "Holds the active strategy and runs executeStrategy().",
+      "Common contract for all algorithms.",
+      "Interchangeable algorithms."
+    ],
+    "umlCaption": "Context dynamically switches between ConcreteStrategyAdd and ConcreteStrategySubtract.",
+    "umlRelationLabels": [
+      "delegates",
+      "implements",
+      "implements"
+    ],
+    "parameters": {
+      "operation": {
+        "label": "Active strategy",
+        "hint": "Select the algorithm to inject.",
+        "options": {
+          "add": "ConcreteStrategyAdd (Add)",
+          "subtract": "ConcreteStrategySubtract (Subtract)"
+        }
+      },
+      "operandA": {
+        "label": "First number",
+        "hint": "Integer between -10000 and 10000."
+      },
+      "operandB": {
+        "label": "Second number",
+        "hint": "Integer between -10000 and 10000."
+      }
+    }
+  },
+  "template-method": {
+    "difficulty": "Basic",
+    "summary": "Defines the skeleton of an algorithm, delegating variable steps and optional hooks to subclasses.",
+    "problem": "Duplicating an entire sequence across multiple classes makes it hard to guarantee identical step ordering.",
+    "solution": "Declare templateMethod() in the abstract base class calling fixed steps, abstract steps, and an optional hook().",
+    "whenToUse": [
+      "Report exporters with varying formats",
+      "Processing pipelines with fixed stages"
+    ],
+    "pros": [
+      "Reuses the common workflow",
+      "Eliminates duplication"
+    ],
+    "tradeoffs": [
+      "Relies on inheritance, making it less flexible than Strategy"
+    ],
+    "realWorldUses": [
+      "AbstractClass.templateMethod()",
+      "HttpServlet.service()",
+      "Spring JdbcTemplate callbacks"
+    ],
+    "participantResponsibilities": [
+      "Fixes step order in templateMethod().",
+      "Implement specificOperation() and optionally hook()."
+    ],
+    "umlCaption": "templateMethod() controls the flow and delegates only the variable steps.",
+    "umlRelationLabels": [
+      "extends",
+      "extends"
+    ],
+    "parameters": {
+      "variant": {
+        "label": "Subclass to execute",
+        "hint": "Compare A (with hook) versus B (without hook).",
+        "options": {
+          "both": "Both (ConcreteClassA and ConcreteClassB)",
+          "classA": "ConcreteClassA only (overrides hook)",
+          "classB": "ConcreteClassB only (empty hook)"
+        }
+      }
+    }
+  },
+  "visitor": {
+    "difficulty": "Advanced",
+    "summary": "Lets you add new operations to an object structure without modifying its classes.",
+    "problem": "Every new export format or calculation forces editing every element class in the domain.",
+    "solution": "Each element exposes accept(visitor) which calls visitor.visit(this) (double dispatch).",
+    "whenToUse": [
+      "AST traversal or reporting over stable structures",
+      "Separating cross-cutting operations from the model"
+    ],
+    "pros": [
+      "Adding new operations is very clean",
+      "Groups related logic inside a single Visitor"
+    ],
+    "tradeoffs": [
+      "Adding new Element types requires updating every Visitor"
+    ],
+    "realWorldUses": [
+      "ConcreteVisitor in this repo",
+      "java.nio.file.FileVisitor"
+    ],
+    "participantResponsibilities": [
+      "Defines visit() for each concrete element.",
+      "Exposes accept(visitor).",
+      "Execute double dispatch."
+    ],
+    "umlCaption": "Double dispatch lets you add operations without touching ConcreteElementA or B.",
+    "umlRelationLabels": [
+      "implements",
+      "implements",
+      "implements",
+      "accepts"
+    ],
+    "parameters": {
+      "target": {
+        "label": "Visited elements",
+        "hint": "Choose which nodes accept the Visitor.",
+        "options": {
+          "both": "Both elements (A and B)",
+          "elementA": "ConcreteElementA only",
+          "elementB": "ConcreteElementB only"
+        }
+      }
+    }
+  }
+}

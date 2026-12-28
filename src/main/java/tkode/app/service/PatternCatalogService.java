@@ -1,9 +1,13 @@
 package tkode.app.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.stereotype.Service;
+import tkode.app.config.LocaleSupport;
 import tkode.app.domain.PatternCategory;
 import tkode.app.domain.PatternDetailView;
 import tkode.app.domain.PatternDetailView.SourceFileView;
@@ -16,6 +20,7 @@ import tkode.app.domain.PatternMetadata.UmlRelation;
 import tkode.app.domain.PatternMetadata.UmlSpec;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -33,26 +38,40 @@ import static tkode.app.domain.PatternCategory.STRUCTURAL;
 @Service
 public class PatternCatalogService {
 
-    private final List<PatternMetadata> catalog;
-    private final Map<String, PatternMetadata> byId;
+    private final List<PatternMetadata> catalogEs;
+    private final Map<String, PatternMetadata> byIdEs;
+    private final List<PatternMetadata> catalogEn;
+    private final Map<String, PatternMetadata> byIdEn;
     private final ResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
 
     public PatternCatalogService() {
-        this.catalog = List.copyOf(buildCatalog());
-        Map<String, PatternMetadata> index = new LinkedHashMap<>();
-        for (PatternMetadata item : catalog) {
-            index.put(item.id(), item);
+        this.catalogEs = List.copyOf(buildCatalog());
+        Map<String, PatternMetadata> indexEs = new LinkedHashMap<>();
+        for (PatternMetadata item : catalogEs) {
+            indexEs.put(item.id(), item);
         }
-        this.byId = Map.copyOf(index);
+        this.byIdEs = Map.copyOf(indexEs);
+
+        this.catalogEn = List.copyOf(buildEnglishCatalog(this.catalogEs));
+        Map<String, PatternMetadata> indexEn = new LinkedHashMap<>();
+        for (PatternMetadata item : catalogEn) {
+            indexEn.put(item.id(), item);
+        }
+        this.byIdEn = Map.copyOf(indexEn);
     }
 
     public int count() {
-        return catalog.size();
+        return catalogEs.size();
     }
 
     public List<PatternMetadata> findAll(PatternCategory category, String query) {
+        return findAll(category, query, LocaleSupport.DEFAULT_LOCALE);
+    }
+
+    public List<PatternMetadata> findAll(PatternCategory category, String query, Locale locale) {
+        List<PatternMetadata> activeCatalog = LocaleSupport.isEnglish(locale) ? catalogEn : catalogEs;
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        return catalog.stream()
+        return activeCatalog.stream()
                 .filter(p -> category == null || p.category() == category)
                 .filter(p -> needle.isEmpty()
                         || p.name().toLowerCase(Locale.ROOT).contains(needle)
@@ -63,14 +82,23 @@ public class PatternCatalogService {
     }
 
     public Optional<PatternMetadata> findMetadataById(String id) {
+        return findMetadataById(id, LocaleSupport.DEFAULT_LOCALE);
+    }
+
+    public Optional<PatternMetadata> findMetadataById(String id, Locale locale) {
         if (id == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(byId.get(id.trim().toLowerCase(Locale.ROOT)));
+        Map<String, PatternMetadata> activeIndex = LocaleSupport.isEnglish(locale) ? byIdEn : byIdEs;
+        return Optional.ofNullable(activeIndex.get(id.trim().toLowerCase(Locale.ROOT)));
     }
 
     public Optional<PatternDetailView> findDetailById(String id) {
-        return findMetadataById(id).map(meta -> new PatternDetailView(
+        return findDetailById(id, LocaleSupport.DEFAULT_LOCALE);
+    }
+
+    public Optional<PatternDetailView> findDetailById(String id, Locale locale) {
+        return findMetadataById(id, locale).map(meta -> new PatternDetailView(
                 meta,
                 loadMarkdownDoc(meta.packagePath()),
                 loadJavaSources(meta.packagePath())
@@ -948,5 +976,109 @@ public class PatternCatalogService {
             map.put((String) kvs[i], kvs[i + 1]);
         }
         return Map.copyOf(map);
+    }
+
+    private List<PatternMetadata> buildEnglishCatalog(List<PatternMetadata> baseCatalog) {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode root;
+        try (InputStream is = new ClassPathResource("i18n/patterns-en.json").getInputStream()) {
+            root = mapper.readTree(is);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed to load i18n/patterns-en.json", ex);
+        }
+
+        List<PatternMetadata> translated = new ArrayList<>(baseCatalog.size());
+        for (PatternMetadata p : baseCatalog) {
+            JsonNode node = root.get(p.id());
+            if (node == null) {
+                throw new IllegalStateException("Missing English translation for pattern: " + p.id());
+            }
+
+            List<String> respList = readStringList(node.path("participantResponsibilities"));
+            List<PatternParticipant> participants = new ArrayList<>(p.participants().size());
+            for (int i = 0; i < p.participants().size(); i++) {
+                PatternParticipant orig = p.participants().get(i);
+                String resp = i < respList.size() ? respList.get(i) : orig.responsibility();
+                participants.add(new PatternParticipant(orig.role(), orig.className(), resp));
+            }
+
+            List<String> relLabels = readStringList(node.path("umlRelationLabels"));
+            List<UmlRelation> relations = new ArrayList<>(p.umlDiagram().relations().size());
+            for (int i = 0; i < p.umlDiagram().relations().size(); i++) {
+                UmlRelation orig = p.umlDiagram().relations().get(i);
+                String label = i < relLabels.size() ? relLabels.get(i) : orig.label();
+                relations.add(new UmlRelation(orig.from(), orig.to(), orig.type(), label));
+            }
+            UmlSpec uml = new UmlSpec(
+                    p.umlDiagram().nodes(),
+                    relations,
+                    node.path("umlCaption").asText(p.umlDiagram().caption())
+            );
+
+            JsonNode paramsNode = node.path("parameters");
+            List<ParameterSpec> parameters = new ArrayList<>(p.parameters().size());
+            for (ParameterSpec orig : p.parameters()) {
+                JsonNode pNode = paramsNode.path(orig.key());
+                String label = pNode.path("label").asText(orig.label());
+                String hint = pNode.path("hint").asText(orig.hint());
+                List<SelectOption> options = new ArrayList<>(orig.options().size());
+                JsonNode optsNode = pNode.path("options");
+                for (SelectOption opt : orig.options()) {
+                    String optLabel = optsNode.path(opt.value()).asText(opt.label());
+                    options.add(new SelectOption(opt.value(), optLabel));
+                }
+                parameters.add(new ParameterSpec(
+                        orig.key(), label, orig.type(), hint, options, orig.min(), orig.max(), orig.defaultValue()
+                ));
+            }
+
+            Map<String, Object> defaultInputs = new LinkedHashMap<>(p.defaultInputs());
+            JsonNode defaultOverrides = node.path("defaultInputs");
+            if (defaultOverrides.isObject()) {
+                defaultOverrides.fields().forEachRemaining(entry -> {
+                    String key = entry.getKey();
+                    if (defaultInputs.containsKey(key) && entry.getValue().isTextual()) {
+                        defaultInputs.put(key, entry.getValue().asText());
+                    }
+                });
+            }
+
+            translated.add(new PatternMetadata(
+                    p.id(),
+                    p.name(),
+                    p.category(),
+                    p.category().getLabel(LocaleSupport.ENGLISH_LOCALE),
+                    node.path("difficulty").asText(p.difficulty()),
+                    node.path("summary").asText(p.summary()),
+                    node.path("problem").asText(p.problem()),
+                    node.path("solution").asText(p.solution()),
+                    readStringListOrFallback(node.path("whenToUse"), p.whenToUse()),
+                    readStringListOrFallback(node.path("pros"), p.pros()),
+                    readStringListOrFallback(node.path("tradeoffs"), p.tradeoffs()),
+                    readStringListOrFallback(node.path("realWorldUses"), p.realWorldUses()),
+                    p.packagePath(),
+                    participants,
+                    uml,
+                    parameters,
+                    Map.copyOf(defaultInputs)
+            ));
+        }
+        return translated;
+    }
+
+    private List<String> readStringList(JsonNode arrayNode) {
+        if (!arrayNode.isArray()) {
+            return List.of();
+        }
+        List<String> list = new ArrayList<>(arrayNode.size());
+        for (JsonNode item : arrayNode) {
+            list.add(item.asText());
+        }
+        return list;
+    }
+
+    private List<String> readStringListOrFallback(JsonNode arrayNode, List<String> fallback) {
+        List<String> parsed = readStringList(arrayNode);
+        return parsed.isEmpty() ? fallback : parsed;
     }
 }

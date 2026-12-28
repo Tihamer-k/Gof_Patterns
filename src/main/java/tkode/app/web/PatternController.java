@@ -1,5 +1,6 @@
 package tkode.app.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tkode.app.config.LocaleSupport;
 import tkode.app.domain.PatternCategory;
 import tkode.app.domain.PatternDetailView;
 import tkode.app.domain.PatternDetailView.ExecutionResult;
@@ -18,6 +20,7 @@ import tkode.app.service.PatternCatalogService;
 import tkode.app.service.PatternExecutionService;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -35,36 +38,51 @@ public class PatternController {
     @GetMapping
     public List<PatternMetadata> listPatterns(
             @RequestParam(required = false) String category,
-            @RequestParam(required = false) String q
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String lang,
+            HttpServletRequest request
     ) {
-        PatternCategory parsedCategory = parseCategory(category);
-        return catalogService.findAll(parsedCategory, q);
+        Locale locale = LocaleSupport.resolve(request, lang);
+        PatternCategory parsedCategory = parseCategory(category, locale);
+        return catalogService.findAll(parsedCategory, q, locale);
     }
 
     @GetMapping("/{id}")
-    public PatternDetailView getPattern(@PathVariable String id) {
-        return catalogService.findDetailById(id)
+    public PatternDetailView getPattern(
+            @PathVariable String id,
+            @RequestParam(required = false) String lang,
+            HttpServletRequest request
+    ) {
+        Locale locale = LocaleSupport.resolve(request, lang);
+        return catalogService.findDetailById(id, locale)
                 .orElseThrow(() -> new PatternNotFoundException(id));
     }
 
     @PostMapping("/{id}/execute")
     public ExecutionResult executePattern(
             @PathVariable String id,
-            @Valid @RequestBody ExecutePatternRequest request
+            @RequestParam(required = false) String lang,
+            @Valid @RequestBody ExecutePatternRequest httpBody,
+            HttpServletRequest request
     ) {
-        PatternMetadata metadata = catalogService.findMetadataById(id)
+        Locale locale = LocaleSupport.resolve(request, lang);
+        PatternMetadata metadata = catalogService.findMetadataById(id, locale)
                 .orElseThrow(() -> new PatternNotFoundException(id));
-        return executionService.execute(metadata, request.inputs());
+        return executionService.execute(metadata, httpBody.inputs(), locale);
     }
 
-    private PatternCategory parseCategory(String raw) {
+    private PatternCategory parseCategory(String raw, Locale locale) {
         if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("ALL")) {
             return null;
         }
         try {
             return PatternCategory.valueOf(raw.trim().toUpperCase());
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("Categoría inválida: " + raw + ". Usa CREATIONAL, STRUCTURAL o BEHAVIORAL.");
+            throw new IllegalArgumentException(LocaleSupport.tr(
+                    locale,
+                    "Categoría inválida: " + raw + ". Usa CREATIONAL, STRUCTURAL o BEHAVIORAL.",
+                    "Invalid category: " + raw + ". Use CREATIONAL, STRUCTURAL, or BEHAVIORAL."
+            ));
         }
     }
 

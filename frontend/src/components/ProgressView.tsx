@@ -1,5 +1,6 @@
 import { CheckCircle2, ExternalLink, Star, Trash2 } from 'lucide-react';
 import { useAuthData } from '../context/AuthDataContext';
+import { useI18n } from '../context/I18nContext';
 import type { PatternCategory, PatternMetadata } from '../types';
 
 export function ProgressView({
@@ -20,15 +21,16 @@ export function ProgressView({
     deleteQuizAttempt,
     deletePlaygroundRun,
   } = useAuthData();
+  const { t } = useI18n();
 
   if (!user) {
     return (
       <div className="card-surface rounded-2xl p-8 max-w-xl mx-auto text-center space-y-4">
         <h1 id="main-heading" tabIndex={-1} className="font-display font-semibold section-title outline-none">
-          Guarda tu progreso de estudio
+          {t.progress.guestTitle}
         </h1>
         <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--muted)' }}>
-          Inicia sesión con tu cuenta de Google para registrar los patrones que ya dominas, tus favoritos, notas personales, ejecuciones guardadas y puntajes de práctica.
+          {t.progress.guestSubtitle}
         </p>
         <button
           type="button"
@@ -36,7 +38,7 @@ export function ProgressView({
           className="rounded-xl px-6 py-3 text-sm font-semibold cursor-pointer"
           style={{ background: 'var(--accent)', color: 'var(--accent-ink)' }}
         >
-          Iniciar sesión con Google
+          {t.progress.signInGoogle}
         </button>
         {showBrowserFallback && (
           <div>
@@ -48,7 +50,7 @@ export function ProgressView({
               style={{ color: 'var(--accent)' }}
             >
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              Abrir en el navegador para iniciar sesión
+              {t.progress.openBrowserToSignIn}
             </a>
           </div>
         )}
@@ -57,9 +59,9 @@ export function ProgressView({
   }
 
   const categories: Array<{ key: PatternCategory; label: string }> = [
-    { key: 'CREATIONAL', label: 'Creacionales' },
-    { key: 'STRUCTURAL', label: 'Estructurales' },
-    { key: 'BEHAVIORAL', label: 'Comportamiento' },
+    { key: 'CREATIONAL', label: t.common.categories.CREATIONAL },
+    { key: 'STRUCTURAL', label: t.common.categories.STRUCTURAL },
+    { key: 'BEHAVIORAL', label: t.common.categories.BEHAVIORAL },
   ];
 
   const favorites = patterns.filter((p) => progressByPattern[p.id]?.favorite);
@@ -69,10 +71,10 @@ export function ProgressView({
     <div className="space-y-8">
       <div className="space-y-1">
         <h1 id="main-heading" tabIndex={-1} className="font-display font-semibold section-title outline-none">
-          Tu progreso
+          {t.progress.title}
         </h1>
         <p className="text-sm sm:text-base" style={{ color: 'var(--muted)' }}>
-          {masteredCount} de {patterns.length} patrones dominados · {quizAttempts.length} cuestionarios guardados · {playgroundRuns.length} ejecuciones guardadas
+          {t.progress.summary(masteredCount, patterns.length, quizAttempts.length, playgroundRuns.length)}
         </p>
       </div>
 
@@ -93,7 +95,7 @@ export function ProgressView({
                 <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--accent)' }} />
               </div>
               <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                {pct}% completado
+                {t.progress.completedPct(pct)}
               </p>
             </article>
           );
@@ -104,11 +106,11 @@ export function ProgressView({
         <article className="card-surface rounded-2xl p-5 space-y-4">
           <h2 className="font-display text-lg font-semibold flex items-center gap-2">
             <Star className="w-4 h-4 fill-amber-500 text-amber-500" aria-hidden="true" />
-            Patrones favoritos
+            {t.progress.favoritesTitle}
           </h2>
           {favorites.length === 0 ? (
             <p className="text-sm" style={{ color: 'var(--muted)' }}>
-              Aún no marcas favoritos. Abre cualquier patrón y pulsa «Guardar».
+              {t.progress.favoritesEmpty}
             </p>
           ) : (
             <ul className="space-y-2 list-none p-0 m-0">
@@ -122,7 +124,7 @@ export function ProgressView({
                   >
                     <span>{p.name}</span>
                     {progressByPattern[p.id]?.status === 'mastered' && (
-                      <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--accent)' }} aria-label="Dominado" />
+                      <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--accent)' }} aria-label={t.common.mastered} />
                     )}
                   </button>
                 </li>
@@ -132,10 +134,10 @@ export function ProgressView({
         </article>
 
         <article className="card-surface rounded-2xl p-5 space-y-4">
-          <h2 className="font-display text-lg font-semibold">Historial de cuestionarios</h2>
+          <h2 className="font-display text-lg font-semibold">{t.progress.quizHistoryTitle}</h2>
           {quizAttempts.length === 0 ? (
             <p className="text-sm" style={{ color: 'var(--muted)' }}>
-              Todavía no tienes puntajes guardados.
+              {t.progress.quizHistoryEmpty}
             </p>
           ) : (
             <ul className="space-y-2 list-none p-0 m-0">
@@ -149,14 +151,14 @@ export function ProgressView({
                     <p className="text-sm font-semibold">
                       {attempt.score}/{attempt.totalQuestions} ({attempt.percentage}%)
                     </p>
-                    <p className="text-xs capitalize" style={{ color: 'var(--muted)' }}>
-                      Modo {attempt.mode}
+                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                      {t.progress.modeLabel(t.practice.modes[attempt.mode] ?? attempt.mode)}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => deleteQuizAttempt(attempt.id)}
-                    aria-label={`Eliminar intento ${attempt.score} de ${attempt.totalQuestions}`}
+                    aria-label={t.progress.deleteAttemptAria(attempt.score, attempt.totalQuestions)}
                     className="p-2 rounded-lg cursor-pointer"
                     style={{ color: 'var(--muted)' }}
                   >
@@ -170,10 +172,10 @@ export function ProgressView({
       </section>
 
       <section className="card-surface rounded-2xl p-5 space-y-4">
-        <h2 className="font-display text-lg font-semibold">Ejecuciones guardadas del laboratorio</h2>
+        <h2 className="font-display text-lg font-semibold">{t.progress.savedRunsTitle}</h2>
         {playgroundRuns.length === 0 ? (
           <p className="text-sm" style={{ color: 'var(--muted)' }}>
-            Guarda cualquier experimento del laboratorio para revisarlo aquí más tarde.
+            {t.progress.savedRunsEmpty}
           </p>
         ) : (
           <ul className="space-y-3 list-none p-0 m-0">
@@ -195,7 +197,7 @@ export function ProgressView({
                   <button
                     type="button"
                     onClick={() => deletePlaygroundRun(run.id)}
-                    aria-label={`Eliminar ejecución de ${run.patternName}`}
+                    aria-label={t.progress.deleteRunAria(run.patternName)}
                     className="p-1.5 rounded-lg cursor-pointer"
                     style={{ color: 'var(--muted)' }}
                   >

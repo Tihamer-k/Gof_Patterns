@@ -138,4 +138,63 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.patternCount").value(23));
     }
+
+    @Test
+    void supportsEnglishViaAcceptLanguageAndLangParam() throws Exception {
+        mockMvc.perform(get("/api/v1/patterns/decorator").header(HttpHeaders.ACCEPT_LANGUAGE, "en-US,en;q=0.9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.metadata.categoryLabel").value("Structural"))
+                .andExpect(jsonPath("$.metadata.difficulty").value("Intermediate"));
+
+        mockMvc.perform(get("/api/v1/patterns/singleton").param("lang", "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.metadata.categoryLabel").value("Creational"))
+                .andExpect(jsonPath("$.metadata.difficulty").value("Basic"));
+
+        String execBody = objectMapper.writeValueAsString(Map.of(
+                "inputs", Map.of("operation", "add", "operandA", 14, "operandB", 6)
+        ));
+        mockMvc.perform(post("/api/v1/patterns/strategy/execute")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(execBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keyTakeaway").value(containsString("Strategy lets you swap algorithms")));
+
+        mockMvc.perform(get("/api/v1/quizzes").param("mode", "pattern").param("patternId", "singleton").param("limit", "1")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].question").value(containsString("single instance")));
+
+        String submission = objectMapper.writeValueAsString(Map.of(
+                "answers", List.of(Map.of("questionId", "q-singleton", "selectedIndex", 1))
+        ));
+        mockMvc.perform(post("/api/v1/quizzes/evaluate")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submission))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.feedback[0].explanation").value(containsString("Singleton ensures")));
+
+        mockMvc.perform(get("/api/v1/patterns/unknown-pattern").header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Pattern not found"));
+
+        mockMvc.perform(post("/api/v1/patterns/strategy/execute")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation error"));
+
+        mockMvc.perform(get("/api/v1/me").header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Authentication required"));
+
+        mockMvc.perform(get("/api/v1/me")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Unauthorized"));
+    }
 }
