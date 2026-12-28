@@ -1,0 +1,16 @@
+.git/
+.github/
+.idea/
+.env*
+.firebaserc
+firebase-applet-config.json
+firebase-blueprint.json
+firestore.rules
+frontend/
+src/
+pom.xml
+README.md
+target/*
+!target/gof-patterns-app.jar
+node_modules/
+*.log

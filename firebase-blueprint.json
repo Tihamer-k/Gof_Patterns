@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "PatternProgress": {
+      "title": "Pattern Progress",
+      "description": "Per-user mastery state, favorite flag, and personal study notes for a GoF design pattern.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128
+        },
+        "patternId": {
+          "type": "string",
+          "description": "Slug identifying one of the 23 GoF patterns.",
+          "maxLength": 50,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Learning mastery status.",
+          "enum": ["not_started", "in_progress", "mastered"]
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the user bookmarked the pattern."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Personal study notes for the pattern.",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["ownerId", "patternId", "status", "favorite", "notes", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "Quiz Attempt",
+      "description": "Immutable record of a completed practice quiz attempt.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128
+        },
+        "mode": {
+          "type": "string",
+          "description": "Quiz mode.",
+          "enum": ["quick", "creational", "structural", "behavioral", "pattern"]
+        },
+        "patternId": {
+          "type": "string",
+          "description": "Optional pattern slug when mode is pattern.",
+          "maxLength": 50
+        },
+        "score": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total questions in the attempt (1..25)."
+        },
+        "percentage": {
+          "type": "integer",
+          "description": "Rounded accuracy percentage (0..100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "mode", "patternId", "score", "totalQuestions", "percentage", "createdAt"]
+    },
+    "PlaygroundRun": {
+      "title": "Playground Run",
+      "description": "Saved interactive pattern execution snapshot for later review.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128
+        },
+        "patternId": {
+          "type": "string",
+          "description": "Slug of the executed GoF pattern.",
+          "maxLength": 50,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "patternName": {
+          "type": "string",
+          "description": "Display name of the pattern.",
+          "maxLength": 80
+        },
+        "inputsJson": {
+          "type": "string",
+          "description": "JSON-serialized input parameters.",
+          "maxLength": 2000
+        },
+        "consoleOutput": {
+          "type": "string",
+          "description": "Captured execution output.",
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "patternId", "patternName", "inputsJson", "consoleOutput", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/patternProgress/{docId}": {
+      "schema": "PatternProgress",
+      "description": "User progress, favorites, and notes keyed by {uid}_{patternId}."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": "QuizAttempt",
+      "description": "Immutable per-user quiz score history."
+    },
+    "/playgroundRuns/{runId}": {
+      "schema": "PlaygroundRun",
+      "description": "Saved per-user playground executions."
+    }
+  }
+}

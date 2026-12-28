@@ -1,6 +1,6 @@
 package tkode.patterns.structural.facade;
 
-class InstrumentFacade {
+public class InstrumentFacade {
     private final Guitar guitar;
     private final Amplifier amplifier;
     private final Effects effects;

@@ -3,6 +3,16 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Frontend build artifacts ###
+frontend/node_modules/
+frontend/dist/
+src/main/resources/static/
+
+### Local env & logs ###
+.env
+.env.*
+*.log
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml

@@ -1,0 +1,6 @@
+app:
+  version: 1.0.0-test
+  git-sha: testsha
+  firebase-project-id: invertible-waters-33zd3
+  firestore-database-id: gof-patterns-db
+  firebase-enabled: false
